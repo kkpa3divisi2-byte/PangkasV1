@@ -856,32 +856,6 @@
 
     document.getElementById('btn-export-pdf').addEventListener('click', exportProfitPdf);
 
-    // API Settings Modal
-    var modal = document.getElementById('modal-api');
-    var openModal = function () {
-      document.getElementById('input-gas-url').value = getGasUrl();
-      modal.classList.remove('hidden');
-    };
-    var closeModal = function () { modal.classList.add('hidden'); };
-
-    document.getElementById('btn-open-api-modal').addEventListener('click', openModal);
-    document.getElementById('btn-profil-api-row').addEventListener('click', openModal);
-    document.getElementById('btn-close-api-modal').addEventListener('click', closeModal);
-
-    document.getElementById('btn-save-api-url').addEventListener('click', function () {
-      var val = document.getElementById('input-gas-url').value.trim();
-      localStorage.setItem(window.APP_CONFIG.STORAGE_KEY_GAS_URL, val);
-      closeModal();
-      loadDashboardData();
-    });
-
-    document.getElementById('btn-clear-api-url').addEventListener('click', function () {
-      localStorage.removeItem(window.APP_CONFIG.STORAGE_KEY_GAS_URL);
-      document.getElementById('input-gas-url').value = '';
-      closeModal();
-      loadDashboardData();
-    });
-
     // Collapsing Sticky Header on scroll (Home, Analitik, Profit)
     var stickyHeader = document.getElementById('home-sticky-header');
     var analitikStickyHeader = document.getElementById('analitik-sticky-header');
