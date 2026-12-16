@@ -39,7 +39,7 @@
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
 
-  <link rel="stylesheet" href="styles.css?v=11" />
+  <link rel="stylesheet" href="styles.css?v=12" />
 </head>
 <body class="bg-slate-200/70 font-sans text-slate-800 antialiased selection:bg-emerald-200 selection:text-emerald-900">
 
@@ -211,23 +211,26 @@
       </main>
 
       <!-- ==================== MENU 3: PROFIT ==================== -->
-      <main id="view-profit" class="hidden p-5 space-y-5">
-        <header class="flex items-center justify-between">
-          <div>
-            <h1 class="text-lg font-bold text-slate-900">Profit & Bagi Hasil</h1>
-            <p class="text-[11px] text-slate-500">Perhitungan Investor Barbershop</p>
+      <main id="view-profit" class="hidden px-5 pb-5 space-y-4">
+        <!-- Collapsing Sticky Header (Profit) -->
+        <div id="profit-sticky-header" class="sticky top-0 z-30 -mx-5 px-5 pt-5 pb-3">
+          <div id="profit-title-wrap" class="flex items-center justify-between mb-4 overflow-hidden">
+            <div>
+              <h1 class="text-lg font-bold text-slate-900">Profit &amp; Bagi Hasil</h1>
+              <p class="text-[11px] text-slate-500">Perhitungan Investor Barbershop</p>
+            </div>
+            <button id="btn-export-pdf" class="px-3.5 py-2 rounded-full bg-[#066A4B] hover:bg-[#05573D] active:scale-95 transition text-white text-xs font-semibold flex items-center gap-1.5 shadow-md shadow-emerald-800/20">
+              <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
+              <span>Ekspor PDF</span>
+            </button>
           </div>
-          <button id="btn-export-pdf" class="px-3.5 py-2 rounded-full bg-[#066A4B] hover:bg-[#05573D] active:scale-95 transition text-white text-xs font-semibold flex items-center gap-1.5 shadow-md shadow-emerald-800/20">
-            <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
-            <span>Ekspor PDF</span>
-          </button>
-        </header>
 
-        <!-- Filter Waktu: Hari Ini / Bulan Ini / Tahun Ini -->
-        <div class="bg-white p-1.5 rounded-full shadow-sm border border-slate-100 grid grid-cols-3 gap-1">
-          <button data-profit-period="today" class="profit-tab py-2 rounded-full text-xs font-semibold transition text-slate-600">Hari Ini</button>
-          <button data-profit-period="month" class="profit-tab py-2 rounded-full text-xs font-semibold transition bg-[#066A4B] text-white shadow-sm">Bulan Ini</button>
-          <button data-profit-period="year" class="profit-tab py-2 rounded-full text-xs font-semibold transition text-slate-600">Tahun Ini</button>
+          <!-- Filter Waktu: Hari Ini / Bulan Ini / Tahun Ini -->
+          <div class="bg-white p-1.5 rounded-full shadow-sm border border-slate-100 grid grid-cols-3 gap-1">
+            <button data-profit-period="today" class="profit-tab py-2 rounded-full text-xs font-semibold transition text-slate-600">Hari Ini</button>
+            <button data-profit-period="month" class="profit-tab py-2 rounded-full text-xs font-semibold transition bg-[#066A4B] text-white shadow-sm">Bulan Ini</button>
+            <button data-profit-period="year" class="profit-tab py-2 rounded-full text-xs font-semibold transition text-slate-600">Tahun Ini</button>
+          </div>
         </div>
 
         <!-- Hero Card: Total Pendapatan Hasil Bagi Investor -->
@@ -237,14 +240,11 @@
             <span id="profit-investor-count-badge" class="px-2.5 py-0.5 rounded-full bg-white/15 text-[11px] font-semibold">0 Investor</span>
           </div>
           <h2 id="profit-per-investor" class="text-3xl font-extrabold tracking-tight mt-1.5">Rp 0</h2>
-          <p class="text-[11px] text-emerald-100/80 mt-1" id="profit-formula-note">
-            (Pendapatan - Beban - Over-Carry Defisit) ÷ Jumlah Investor
-          </p>
 
           <!-- Rincian Perhitungan -->
           <div class="mt-4 pt-3.5 border-t border-white/15 space-y-2 text-xs">
             <div class="flex justify-between">
-              <span class="text-emerald-100">Total Pendapatan (Kol. G)</span>
+              <span class="text-emerald-100">Total Pendapatan</span>
               <span id="profit-gross-income" class="font-semibold">Rp 0</span>
             </div>
             <div class="flex justify-between">
@@ -252,7 +252,7 @@
               <span id="profit-over-carry" class="font-semibold text-amber-200">- Rp 0</span>
             </div>
             <div class="flex justify-between">
-              <span class="text-emerald-100">Beban Operasional (Kol. F)</span>
+              <span class="text-emerald-100">Beban Operasional</span>
               <span id="profit-total-expense" class="font-semibold text-rose-200">- Rp 0</span>
             </div>
             <div class="flex justify-between pt-2 border-t border-white/15 text-sm font-bold">
@@ -266,20 +266,20 @@
         <section class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100">
           <div class="flex items-center justify-between mb-3">
             <h3 class="text-sm font-bold text-slate-900">Rincian Bagi Hasil Investor</h3>
-            <span class="text-[11px] text-slate-400">Sheet Data_Investor</span>
+            <span class="text-[11px] text-slate-400">Investor Aktif</span>
           </div>
           <div id="profit-investor-list" class="space-y-2.5">
             <!-- Rendered by JS -->
           </div>
         </section>
 
-        <!-- Grafik Pengeluaran -->
+        <!-- Grafik Pengeluaran (Bar + Line) -->
         <section class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100">
           <div class="flex items-center justify-between mb-3">
             <h3 class="text-sm font-bold text-slate-900">Grafik Pengeluaran</h3>
             <span id="profit-expense-chart-total" class="text-xs font-bold text-rose-600">Rp 0</span>
           </div>
-          <div class="h-52 flex items-center justify-center">
+          <div class="h-52">
             <canvas id="chart-profit-expense"></canvas>
           </div>
         </section>
@@ -444,8 +444,8 @@
 
   </div>
 
-  <script src="config.js?v=11"></script>
-  <script src="mockData.js?v=11"></script>
-  <script src="app.js?v=11"></script>
+  <script src="config.js?v=12"></script>
+  <script src="mockData.js?v=12"></script>
+  <script src="app.js?v=12"></script>
 </body>
 </html>

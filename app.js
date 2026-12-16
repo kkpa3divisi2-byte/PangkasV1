@@ -672,23 +672,54 @@
     var ctx = document.getElementById('chart-profit-expense').getContext('2d');
     if (state.charts.profitExpense) state.charts.profitExpense.destroy();
     state.charts.profitExpense = new Chart(ctx, {
-      type: 'doughnut',
+      type: 'bar',
       data: {
-        labels: expLabels.length ? expLabels : ['Tidak ada pengeluaran'],
-        datasets: [{
-          data: expValues.length ? expValues : [1],
-          backgroundColor: expValues.length
-            ? ['#065F46', '#10B981', '#34D399', '#F59E0B', '#FB7185', '#6366F1']
-            : ['#E2E8F0'],
-          borderWidth: 0
-        }]
+        labels: expLabels.length ? expLabels : ['Belum ada beban'],
+        datasets: [
+          {
+            type: 'bar',
+            label: 'Pengeluaran',
+            data: expValues.length ? expValues : [0],
+            backgroundColor: 'rgba(244, 63, 94, 0.82)',
+            borderRadius: 8,
+            maxBarThickness: 34,
+            order: 2
+          },
+          {
+            type: 'line',
+            label: 'Tren',
+            data: expValues.length ? expValues : [0],
+            borderColor: '#9F1239',
+            backgroundColor: '#9F1239',
+            borderWidth: 2,
+            tension: 0.38,
+            pointRadius: 4,
+            pointBackgroundColor: '#FFFFFF',
+            pointBorderColor: '#9F1239',
+            pointBorderWidth: 2,
+            order: 1
+          }
+        ]
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        cutout: '65%',
         plugins: {
-          legend: { position: 'right', labels: { boxWidth: 10, font: { size: 10, family: 'Plus Jakarta Sans' } } }
+          legend: { display: false }
+        },
+        scales: {
+          x: {
+            grid: { display: false },
+            ticks: { font: { size: 10, family: 'Plus Jakarta Sans' } }
+          },
+          y: {
+            border: { display: false },
+            grid: { color: '#F1F5F9' },
+            ticks: {
+              font: { size: 10 },
+              callback: function (val) { return val >= 1000 ? (val / 1000) + 'k' : val; }
+            }
+          }
         }
       }
     });
@@ -714,11 +745,11 @@
       startY: 32,
       head: [['Keterangan', 'Nominal']],
       body: [
-        ['Total Pendapatan (Data_Pendapatan Kol. G)', formatRp(p.grossIncome)],
+        ['Total Pendapatan', formatRp(p.grossIncome)],
         ['Over-Carry Defisit Bulan Lalu', '- ' + formatRp(p.overCarry)],
-        ['Beban Operasional (Data_Beban Kol. F)', '- ' + formatRp(p.totalExpense)],
+        ['Beban Operasional', '- ' + formatRp(p.totalExpense)],
         ['Sisa Profit Bersih Dibagikan', formatRp(p.netDistributable)],
-        ['Jumlah Investor (Data_Investor Kol. B)', p.investorCount + ' Orang'],
+        ['Jumlah Investor', p.investorCount + ' Orang'],
         ['Bagian per Investor', formatRp(p.perInvestor)]
       ],
       headStyles: { fillColor: [6, 95, 70] }
@@ -851,9 +882,10 @@
       loadDashboardData();
     });
 
-    // Collapsing Sticky Header on scroll (Home & Analitik)
+    // Collapsing Sticky Header on scroll (Home, Analitik, Profit)
     var stickyHeader = document.getElementById('home-sticky-header');
     var analitikStickyHeader = document.getElementById('analitik-sticky-header');
+    var profitStickyHeader = document.getElementById('profit-sticky-header');
     var scrollTicking = false;
     window.addEventListener('scroll', function () {
       if (!scrollTicking) {
@@ -863,7 +895,9 @@
             ? stickyHeader
             : state.currentNav === 'analitik'
               ? analitikStickyHeader
-              : null;
+              : state.currentNav === 'profit'
+                ? profitStickyHeader
+                : null;
           if (activeHeader) {
             if (y > 55) {
               activeHeader.classList.add('is-scrolled');
