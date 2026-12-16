@@ -1161,6 +1161,31 @@
       quoteEl.textContent = getDailyQuote();
     }
 
+    // Global Material Ripple Effect Listener for .btn-tactile
+    document.addEventListener('pointerdown', function (e) {
+      var btn = e.target && e.target.closest ? e.target.closest('.btn-tactile') : null;
+      if (!btn || btn.disabled) return;
+
+      var rect = btn.getBoundingClientRect();
+      var size = Math.max(rect.width, rect.height);
+      var x = e.clientX - rect.left - size / 2;
+      var y = e.clientY - rect.top - size / 2;
+
+      var wave = document.createElement('span');
+      wave.className = 'ripple-wave';
+      wave.style.width = size + 'px';
+      wave.style.height = size + 'px';
+      wave.style.left = x + 'px';
+      wave.style.top = y + 'px';
+
+      btn.appendChild(wave);
+      var cleanup = function () {
+        if (wave.parentNode) wave.parentNode.removeChild(wave);
+      };
+      wave.addEventListener('animationend', cleanup, { once: true });
+      setTimeout(cleanup, 650);
+    }, { passive: true });
+
     initFirebaseAuth();
   });
 })();

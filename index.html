@@ -47,7 +47,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 
-  <link rel="stylesheet" href="styles.css?v=25" />
+  <link rel="stylesheet" href="styles.css?v=26" />
 </head>
 <body class="bg-slate-200/70 font-sans text-slate-800 antialiased selection:bg-emerald-200 selection:text-emerald-900">
 
@@ -87,7 +87,7 @@
           <div id="login-error-box" class="hidden rounded-2xl bg-rose-50 border border-rose-200 px-4 py-3 text-xs text-rose-700 font-medium text-center"></div>
           <!-- Login With Google Button (Firebase Auth) -->
           <button id="btn-login-google" type="button"
-            class="w-full py-3.5 px-5 rounded-full bg-[#066A4B] hover:bg-[#05573D] active:scale-[0.99] transition-all text-white font-semibold text-sm shadow-lg shadow-emerald-900/25 flex items-center justify-center gap-3">
+            class="btn-tactile w-full py-3.5 px-5 rounded-full bg-[#066A4B] hover:bg-[#05573D] text-white font-semibold text-sm shadow-lg shadow-emerald-900/25 flex items-center justify-center gap-3">
             <svg class="w-5 h-5 bg-white rounded-full p-0.5" viewBox="0 0 24 24">
               <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
               <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/>
@@ -373,8 +373,8 @@
         </div>
 
         <!-- Log Out Button -->
-        <button id="btn-logout" type="button"
-          class="w-full py-3.5 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold text-sm flex items-center justify-center gap-2 transition border border-emerald-200">
+        <button id="btn-logout" type="button" data-ripple="emerald"
+          class="btn-tactile w-full py-3.5 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold text-sm flex items-center justify-center gap-2 border border-emerald-200">
           <i data-lucide="log-out" class="w-4 h-4"></i>
           <span>Log Out</span>
         </button>
@@ -453,9 +453,9 @@
 
   </div>
 
-  <script src="config.js?v=25"></script>
-  <script src="mockData.js?v=25"></script>
-  <script src="app.js?v=25"></script>
+  <script src="config.js?v=26"></script>
+  <script src="mockData.js?v=26"></script>
+  <script src="app.js?v=26"></script>
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function () {
