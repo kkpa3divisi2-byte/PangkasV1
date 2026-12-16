@@ -39,7 +39,7 @@
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
 
-  <link rel="stylesheet" href="styles.css?v=2" />
+  <link rel="stylesheet" href="styles.css?v=4" />
 </head>
 <body class="bg-slate-200/70 font-sans text-slate-800 antialiased selection:bg-emerald-200 selection:text-emerald-900">
 
@@ -97,44 +97,49 @@
       </div>
 
       <!-- ==================== MENU 1: HOME ==================== -->
-      <main id="view-home" class="p-5 space-y-5">
-        <!-- Top Greeting + Avatar -->
-        <header class="flex items-center justify-between">
-          <div class="min-w-0 pr-3">
-            <p class="text-xs font-medium text-slate-500" id="home-greeting">Selamat Datang,</p>
-            <h1 class="text-lg font-bold text-slate-900 flex items-center gap-1.5 truncate">
-              <span id="home-barber-name" class="truncate">Memuat...</span>
-              <span>👋</span>
-            </h1>
-          </div>
-          <button id="btn-home-avatar" type="button" title="Pilih Avatar Profil"
-            class="w-11 h-11 rounded-full bg-emerald-100 border-2 border-white shadow-md overflow-hidden flex items-center justify-center shrink-0 hover:ring-2 hover:ring-emerald-500 transition">
-            <img id="home-avatar-img" src="" alt="Avatar" class="w-full h-full object-cover" />
-          </button>
-        </header>
+      <main id="view-home" class="px-5 pb-5 space-y-4">
+        <!-- Collapsing Sticky Header -->
+        <div id="home-sticky-header" class="sticky top-0 z-30 -mx-5 px-5 pt-5 pb-3">
+          <div id="home-sticky-inner" class="relative">
+            <!-- Top Greeting (fades out on scroll) -->
+            <div id="home-greeting-wrap" class="pr-14 mb-4 overflow-hidden">
+              <p class="text-xs font-medium text-slate-500" id="home-greeting">Selamat Datang,</p>
+              <h1 class="text-lg font-bold text-slate-900 flex items-center gap-1.5 truncate">
+                <span id="home-barber-name" class="truncate">Memuat...</span>
+                <span>👋</span>
+              </h1>
+            </div>
 
-        <!-- Hero Card: Total Pendapatan Bersih (Bulan Ini) -->
-        <div class="rounded-3xl bg-gradient-to-br from-[#064E3B] via-[#047857] to-[#10B981] p-6 py-7 text-white shadow-xl shadow-emerald-900/20 relative overflow-hidden">
-          <div class="absolute -right-10 -top-10 w-40 h-40 rounded-full bg-white/10"></div>
-          <div class="absolute right-8 bottom-3 w-20 h-20 rounded-full bg-white/5"></div>
-
-          <div class="flex items-center justify-between relative z-10">
-            <span class="text-xs font-semibold text-emerald-100 tracking-wide">Total Pendapatan (Bulan Ini)</span>
-            <button id="btn-toggle-balance" class="p-2 rounded-full bg-white/10 hover:bg-white/20 transition" title="Sembunyikan/Tampilkan Nominal">
-              <i data-lucide="eye" id="icon-eye" class="w-4 h-4"></i>
+            <!-- Avatar (moves beside compact card on scroll) -->
+            <button id="btn-home-avatar" type="button" title="Pilih Avatar Profil"
+              class="w-11 h-11 rounded-full bg-emerald-100 border-2 border-white shadow-md overflow-hidden flex items-center justify-center shrink-0 hover:ring-2 hover:ring-emerald-500">
+              <img id="home-avatar-img" src="" alt="Avatar" class="w-full h-full object-cover" />
             </button>
-          </div>
 
-          <div class="mt-3 flex items-baseline gap-2 relative z-10">
-            <h2 id="home-total-income" class="text-4xl font-extrabold tracking-tight leading-none">Rp 0</h2>
-          </div>
+            <!-- Hero Card: Total Pendapatan Bersih (shrinks to compact bar on scroll) -->
+            <div id="home-hero-card" class="rounded-3xl bg-gradient-to-br from-[#064E3B] via-[#047857] to-[#10B981] p-6 py-7 text-white shadow-xl shadow-emerald-900/20 relative overflow-hidden">
+              <div class="absolute -right-10 -top-10 w-40 h-40 rounded-full bg-white/10 pointer-events-none"></div>
+              <div class="absolute right-8 bottom-3 w-20 h-20 rounded-full bg-white/5 pointer-events-none"></div>
 
-          <div class="mt-5 pt-3.5 border-t border-white/15 flex items-center justify-between relative z-10">
-            <span id="home-growth-badge" class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-3 py-1 rounded-full bg-white/15 text-emerald-50">
-              <i data-lucide="trending-up" class="w-3.5 h-3.5"></i>
-              <span>Bersih setelah beban & defisit</span>
-            </span>
-            <span class="text-[11px] font-medium text-emerald-100/85" id="home-period-label">Periode Berjalan</span>
+              <div id="home-hero-top" class="flex items-center justify-between relative z-10 overflow-hidden">
+                <span class="text-xs font-semibold text-emerald-100 tracking-wide">Total Pendapatan (Bulan Ini)</span>
+                <button id="btn-toggle-balance" class="p-2 rounded-full bg-white/10 hover:bg-white/20 transition" title="Sembunyikan/Tampilkan Nominal">
+                  <i data-lucide="eye" id="icon-eye" class="w-4 h-4"></i>
+                </button>
+              </div>
+
+              <div id="home-hero-amount-wrap" class="mt-3 flex items-center justify-between gap-2 relative z-10">
+                <h2 id="home-total-income" class="text-4xl font-extrabold tracking-tight leading-none">Rp 0</h2>
+              </div>
+
+              <div id="home-hero-bottom" class="mt-5 pt-3.5 border-t border-white/15 flex items-center justify-between relative z-10 overflow-hidden">
+                <span id="home-growth-badge" class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-3 py-1 rounded-full bg-white/15 text-emerald-50">
+                  <i data-lucide="trending-up" class="w-3.5 h-3.5"></i>
+                  <span>Bersih setelah beban &amp; defisit</span>
+                </span>
+                <span class="text-[11px] font-medium text-emerald-100/85" id="home-period-label">Periode Berjalan</span>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -435,8 +440,8 @@
 
   </div>
 
-  <script src="config.js?v=3"></script>
-  <script src="mockData.js?v=3"></script>
-  <script src="app.js?v=3"></script>
+  <script src="config.js?v=4"></script>
+  <script src="mockData.js?v=4"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>

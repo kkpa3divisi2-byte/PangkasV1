@@ -688,6 +688,25 @@
       closeModal();
       loadDashboardData();
     });
+
+    // Collapsing Sticky Header on scroll (Home)
+    var stickyHeader = document.getElementById('home-sticky-header');
+    var scrollTicking = false;
+    window.addEventListener('scroll', function () {
+      if (!stickyHeader || state.currentNav !== 'home') return;
+      if (!scrollTicking) {
+        window.requestAnimationFrame(function () {
+          var y = window.scrollY || window.pageYOffset || 0;
+          if (y > 40) {
+            stickyHeader.classList.add('is-scrolled');
+          } else if (y < 20) {
+            stickyHeader.classList.remove('is-scrolled');
+          }
+          scrollTicking = false;
+        });
+        scrollTicking = true;
+      }
+    }, { passive: true });
   }
 
   // ---------- Bootstrap ----------
