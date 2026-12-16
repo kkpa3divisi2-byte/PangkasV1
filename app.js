@@ -287,12 +287,31 @@
     var perInvestorMonth = investorCount > 0 ? (netMonthProfit / investorCount) : netMonthProfit;
 
     document.getElementById('home-total-income').textContent = state.hideBalance ? 'Rp ••••••••' : formatRp(perInvestorMonth);
-    document.getElementById('home-period-label').textContent = state.data.monthPrefix || 'Bulan Ini';
+
+    // Nama bulan saja (misal: Desember)
+    var INDO_MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+    var mParts = String(state.data.monthPrefix || '').split('-');
+    var mIdx = mParts.length === 2 ? parseInt(mParts[1], 10) - 1 : new Date().getMonth();
+    var mYear = mParts.length === 2 ? parseInt(mParts[0], 10) : new Date().getFullYear();
+    document.getElementById('home-period-label').textContent = INDO_MONTHS[mIdx] || 'Bulan Ini';
+
+    // Hitung % kenaikan / penurunan pendapatan dibanding bulan lalu
+    var prevDate = new Date(mYear, mIdx - 1, 1);
+    var prevPrefix = prevDate.getFullYear() + '-' + String(prevDate.getMonth() + 1).padStart(2, '0');
+    var prevMonthIncomes = (state.data.pendapatan || []).filter(function (x) {
+      return String(x.date || '').indexOf(prevPrefix) === 0;
+    });
+    var totalPrevIncome = sumAmount(prevMonthIncomes);
 
     var badgeEl = document.getElementById('home-growth-badge');
-    badgeEl.innerHTML = investorCount > 0
-      ? '<i data-lucide="users" class="w-3.5 h-3.5"></i><span>Bagi hasil ' + investorCount + ' investor</span>'
-      : '<i data-lucide="wallet" class="w-3.5 h-3.5"></i><span>Pendapatan bersih bulan ini</span>';
+    if (totalPrevIncome > 0) {
+      var diffPct = ((totalMonthIncome - totalPrevIncome) / totalPrevIncome) * 100;
+      var sign = diffPct >= 0 ? '+' : '';
+      var iconTrend = diffPct >= 0 ? 'trending-up' : 'trending-down';
+      badgeEl.innerHTML = '<i data-lucide="' + iconTrend + '" class="w-3.5 h-3.5"></i><span>' + sign + diffPct.toFixed(1) + '% vs bulan lalu</span>';
+    } else {
+      badgeEl.innerHTML = '<i data-lucide="trending-up" class="w-3.5 h-3.5"></i><span>Bulan pertama berjalan</span>';
+    }
 
     // Maksimal 10 transaksi terbaru
     var recent = (state.data.recentTransactions || []).slice(0, 10);
