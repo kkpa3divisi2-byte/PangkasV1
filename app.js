@@ -210,16 +210,55 @@
   // ---------- Navigation & Firebase Google Auth ----------
   var firebaseAuth = null;
 
+  function showLoginError(msg) {
+    var box = document.getElementById('login-error-box');
+    if (box) {
+      if (msg) {
+        box.textContent = msg;
+        box.classList.remove('hidden');
+      } else {
+        box.classList.add('hidden');
+      }
+    }
+    if (msg) showToast(msg);
+  }
+
+  function isEmailAllowedInSheet(email) {
+    if (!email) return false;
+    var cleanEmail = email.toLowerCase().trim();
+    var users = state.data.users || [];
+    for (var i = 0; i < users.length; i++) {
+      if (users[i].email && users[i].email === cleanEmail) {
+        var st = String(users[i].status || 'Aktif').toLowerCase();
+        return st !== 'nonaktif';
+      }
+    }
+    return false;
+  }
+
   function initFirebaseAuth() {
     if (window.firebase && window.APP_CONFIG && window.APP_CONFIG.FIREBASE_CONFIG) {
       if (!firebase.apps.length) {
         firebase.initializeApp(window.APP_CONFIG.FIREBASE_CONFIG);
       }
       firebaseAuth = firebase.auth();
-      firebaseAuth.onAuthStateChanged(function (user) {
+      firebaseAuth.onAuthStateChanged(async function (user) {
         if (user) {
-          state.authUser = user;
-          enterApp();
+          showLoginError('');
+          // Pastikan data user dari Spreadsheet sudah dimuat sebelum cek whitelist email
+          if (state.isLoading || !state.data || !(state.data.users && state.data.users.length)) {
+            await loadDashboardData();
+          }
+          if (isEmailAllowedInSheet(user.email)) {
+            state.authUser = user;
+            enterApp();
+          } else {
+            state.authUser = null;
+            try { await firebaseAuth.signOut(); } catch (e) {}
+            document.getElementById('screen-main').classList.add('hidden');
+            document.getElementById('screen-login').classList.remove('hidden');
+            showLoginError('Akses ditolak: Email ' + (user.email || '') + ' tidak terdaftar di sistem. Silakan hubungi Administrator.');
+          }
         } else {
           state.authUser = null;
           document.getElementById('screen-main').classList.add('hidden');
