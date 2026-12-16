@@ -276,13 +276,13 @@
     var greet = hour < 11 ? 'Selamat Pagi,' : hour < 15 ? 'Selamat Siang,' : hour < 18 ? 'Selamat Sore,' : 'Selamat Malam,';
     document.getElementById('home-greeting').textContent = greet;
 
-    // Total Pendapatan (Bulan Ini) = Hasil pengurangan (Pendapatan - Pengeluaran - Over-Carry Defisit bulan lalu)
+    // Total Pendapatan (Bulan Ini) = Total Pendapatan (Kol. G) - Over-Carry Defisit Bln Lalu - Beban Operasional (Kol. F)
     var monthIncomes = filterByPeriod(state.data.pendapatan || [], 'month');
     var monthExpenses = filterByPeriod(state.data.beban || [], 'month');
     var totalMonthIncome = sumAmount(monthIncomes);
     var totalMonthExpense = sumAmount(monthExpenses);
     var deficit = Number(state.data.overCarryDeficit) || 0;
-    var netMonthProfit = totalMonthIncome - totalMonthExpense - deficit;
+    var netMonthProfit = totalMonthIncome - deficit - totalMonthExpense;
 
     document.getElementById('home-total-income').textContent = state.hideBalance ? 'Rp ••••••••' : formatRp(netMonthProfit);
     document.getElementById('home-period-label').textContent = state.data.monthPrefix || 'Bulan Ini';
@@ -441,7 +441,7 @@
     var grossIncome = sumAmount(incomes);
     var totalExpense = sumAmount(expenses);
     var overCarry = period === 'month' ? (Number(state.data.overCarryDeficit) || 0) : 0;
-    var netDistributable = grossIncome - totalExpense - overCarry;
+    var netDistributable = grossIncome - overCarry - totalExpense;
     var investors = state.data.investors || [];
     var investorCount = investors.length;
     var perInvestor = investorCount > 0 ? netDistributable / investorCount : 0;
@@ -553,8 +553,8 @@
       head: [['Keterangan', 'Nominal']],
       body: [
         ['Total Pendapatan (Data_Pendapatan Kol. G)', formatRp(p.grossIncome)],
-        ['Total Pengeluaran (Data_Beban Kol. F)', '- ' + formatRp(p.totalExpense)],
         ['Over-Carry Defisit Bulan Lalu', '- ' + formatRp(p.overCarry)],
+        ['Beban Operasional (Data_Beban Kol. F)', '- ' + formatRp(p.totalExpense)],
         ['Sisa Profit Bersih Dibagikan', formatRp(p.netDistributable)],
         ['Jumlah Investor (Data_Investor Kol. B)', p.investorCount + ' Orang'],
         ['Bagian per Investor', formatRp(p.perInvestor)]
