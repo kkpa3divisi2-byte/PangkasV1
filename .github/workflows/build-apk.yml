@@ -1,0 +1,104 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - 'manifest.json'
+      - 'index.html'
+      - '.github/workflows/build-apk.yml'
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Configure Bubblewrap & Keystore
+        run: |
+          mkdir -p ~/.bubblewrap
+          cat <<EOF > ~/.bubblewrap/config.json
+          {
+            "jdkPath": "$JAVA_HOME",
+            "androidSdkPath": "$ANDROID_HOME"
+          }
+          EOF
+
+          keytool -genkeypair -v \
+            -keystore android.keystore \
+            -alias android \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -storepass pangkasv1 \
+            -keypass pangkasv1 \
+            -dname "CN=PangkasV1, OU=Barbershop, O=Barbersema, L=Makassar, ST=Sulsel, C=ID"
+
+      - name: Create twa-manifest.json
+        run: |
+          cat <<EOF > twa-manifest.json
+          {
+            "packageId": "io.github.kkpa3divisi2byte.pangkasv1",
+            "host": "kkpa3divisi2-byte.github.io",
+            "name": "PangkasV1",
+            "launcherName": "PangkasV1",
+            "display": "standalone",
+            "themeColor": "#065F46",
+            "themeColorDark": "#064E3B",
+            "navigationColor": "#FFFFFF",
+            "navigationColorDark": "#000000",
+            "navigationDividerColor": "#E2E8F0",
+            "navigationDividerColorDark": "#000000",
+            "backgroundColor": "#F4F7F5",
+            "enableNotifications": false,
+            "startUrl": "/PangkasV1/",
+            "iconUrl": "https://kkpa3divisi2-byte.github.io/PangkasV1/icon-512.png",
+            "maskableIconUrl": "https://kkpa3divisi2-byte.github.io/PangkasV1/icon-512.png",
+            "splashScreenFadeOutDuration": 300,
+            "signingKey": {
+              "path": "./android.keystore",
+              "alias": "android"
+            },
+            "appVersionName": "1.0.0",
+            "appVersionCode": 1,
+            "shortcuts": [],
+            "generatorApp": "bubblewrap-cli",
+            "webManifestUrl": "https://kkpa3divisi2-byte.github.io/PangkasV1/manifest.json",
+            "fallbackType": "customtabs",
+            "features": {},
+            "alphaDependencies": {
+              "enabled": false
+            },
+            "enableSiteSettingsShortcut": true,
+            "isChromeOSOnly": false,
+            "isMetaQuest": false,
+            "fullScopeUrl": "https://kkpa3divisi2-byte.github.io/PangkasV1/",
+            "minSdkVersion": 21,
+            "orientation": "portrait"
+          }
+          EOF
+
+      - name: Generate Android Project & Build APK
+        run: |
+          npx --yes @bubblewrap/cli update --skipPwaValidation
+          printf "pangkasv1\npangkasv1\n" | npx --yes @bubblewrap/cli build
+          cp app-release-signed.apk PangkasV1.apk
+
+      - name: Upload PangkasV1.apk
+        uses: actions/upload-artifact@v4
+        with:
+          name: PangkasV1-APK
+          path: PangkasV1.apk
