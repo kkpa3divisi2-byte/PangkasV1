@@ -70,6 +70,15 @@ jobs:
           android {
               namespace 'io.github.kkpa3divisi2byte.pangkasv1'
               compileSdk 34
+              signingConfigs {
+                  debug {
+                      storeFile file("../../twa-debug.p12")
+                      storeType "PKCS12"
+                      storePassword "pangkasv1"
+                      keyAlias "pangkas"
+                      keyPassword "pangkasv1"
+                  }
+              }
               defaultConfig {
                   applicationId "io.github.kkpa3divisi2byte.pangkasv1"
                   minSdk 21
@@ -78,6 +87,9 @@ jobs:
                   versionName "1.0.0"
               }
               buildTypes {
+                  debug {
+                      signingConfig signingConfigs.debug
+                  }
                   release {
                       minifyEnabled false
                   }
