@@ -697,9 +697,9 @@
       if (!scrollTicking) {
         window.requestAnimationFrame(function () {
           var y = window.scrollY || window.pageYOffset || 0;
-          if (y > 40) {
+          if (y > 55) {
             stickyHeader.classList.add('is-scrolled');
-          } else if (y < 20) {
+          } else if (y < 15) {
             stickyHeader.classList.remove('is-scrolled');
           }
           scrollTicking = false;
