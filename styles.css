@@ -1,6 +1,9 @@
 /* Custom refinements for Finora-inspired mobile UI */
 html, body {
   -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+  overscroll-behavior-y: none;
+  touch-action: pan-y;
 }
 
 .nav-btn {
