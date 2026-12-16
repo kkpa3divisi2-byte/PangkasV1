@@ -92,7 +92,24 @@
 
   function getShopName() {
     var prof = state.data.profile || {};
-    return prof.namaUsaha || prof.namaBarbershop || 'Barbershop Anda';
+    return prof.namaUsaha || prof.namaBarbershop || 'BarberFlow';
+  }
+
+  var BARBER_QUOTES = [
+    'Setiap potongan rapi adalah awal dari kepercayaan pelanggan dan pertumbuhan barbershop.',
+    'Konsistensi pelayanan hari ini adalah profit dan pelanggan setia di masa depan.',
+    'Barbershop hebat dibangun dari detail kecil, senyum hangat, dan hasil cukur terbaik.',
+    'Jaga kualitas setiap guntingan, karena reputasi adalah investasi paling berharga.',
+    'Hari baru, semangat baru—jadikan setiap kursi barbershop penuh kepuasan pelanggan.',
+    'Pelayanan tulus membuat pelanggan datang kembali, manajemen rapi membuat usaha bertumbuh.',
+    'Kreativitas di tangan capster, ketelitian di catatan keuangan—kombinasi barbershop sukses.'
+  ];
+
+  function getDailyQuote() {
+    var now = new Date();
+    var start = new Date(now.getFullYear(), 0, 0);
+    var dayOfYear = Math.floor((now - start) / 86400000);
+    return BARBER_QUOTES[dayOfYear % BARBER_QUOTES.length];
   }
 
   function filterByPeriod(items, period) {
@@ -679,9 +696,9 @@
     applyAvatarImages();
     if (window.lucide) window.lucide.createIcons();
 
-    var previewEl = document.getElementById('login-preview-amount');
-    if (previewEl) {
-      previewEl.textContent = getGasUrl() ? 'Terhubung Spreadsheet' : 'Mode Preview';
+    var quoteEl = document.getElementById('welcome-quote');
+    if (quoteEl) {
+      quoteEl.textContent = getDailyQuote();
     }
 
     if (localStorage.getItem(window.APP_CONFIG.STORAGE_KEY_AUTH) === '1') {
