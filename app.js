@@ -56,6 +56,7 @@
   var state = {
     isDemo: false,
     isLoading: true,
+    authUser: null,
     hideBalance: false,
     currentNav: 'home',
     analyticPeriod: 'month', // 'week' | 'month' | 'year'
@@ -98,16 +99,26 @@
 
   function getUserDisplayName() {
     var users = state.data.users || [];
-    if (users.length === 0) return getShopName();
-    // Prioritaskan user aktif dengan role Administrator/Owner, lalu user aktif pertama di Data_User Kolom A
-    for (var i = 0; i < users.length; i++) {
-      var roleLower = String(users[i].role || '').toLowerCase();
-      var jabLower = String(users[i].jabatan || '').toLowerCase();
-      if (roleLower === 'administrator' || jabLower.indexOf('owner') !== -1) {
-        return users[i].namaUser;
+    // Jika login dengan Google, cocokkan email ke Data_User Kolom G -> ambil Nama User Kolom A
+    if (state.authUser && state.authUser.email) {
+      var authEmail = state.authUser.email.toLowerCase().trim();
+      for (var u = 0; u < users.length; u++) {
+        if (users[u].email && users[u].email === authEmail) {
+          return users[u].namaUser;
+        }
       }
     }
-    return users[0].namaUser || getShopName();
+    if (users.length > 0) {
+      for (var i = 0; i < users.length; i++) {
+        var roleLower = String(users[i].role || '').toLowerCase();
+        var jabLower = String(users[i].jabatan || '').toLowerCase();
+        if (roleLower === 'administrator' || jabLower.indexOf('owner') !== -1) {
+          return users[i].namaUser;
+        }
+      }
+      return users[0].namaUser || getShopName();
+    }
+    return (state.authUser && state.authUser.displayName) || getShopName();
   }
 
   var BARBER_QUOTES = [
@@ -196,9 +207,57 @@
     document.getElementById('modal-avatar').classList.remove('hidden');
   }
 
-  // ---------- Navigation & Auth ----------
+  // ---------- Navigation & Firebase Google Auth ----------
+  var firebaseAuth = null;
+
+  function initFirebaseAuth() {
+    if (window.firebase && window.APP_CONFIG && window.APP_CONFIG.FIREBASE_CONFIG) {
+      if (!firebase.apps.length) {
+        firebase.initializeApp(window.APP_CONFIG.FIREBASE_CONFIG);
+      }
+      firebaseAuth = firebase.auth();
+      firebaseAuth.onAuthStateChanged(function (user) {
+        if (user) {
+          state.authUser = user;
+          enterApp();
+        } else {
+          state.authUser = null;
+          document.getElementById('screen-main').classList.add('hidden');
+          document.getElementById('screen-login').classList.remove('hidden');
+          loadDashboardData();
+        }
+      });
+    }
+  }
+
+  async function loginWithGoogle() {
+    if (!firebaseAuth) {
+      enterApp();
+      return;
+    }
+    var btn = document.getElementById('btn-login-google');
+    var originalHtml = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<span>Menghubungkan ke Google...</span>';
+
+    try {
+      var provider = new firebase.auth.GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: 'select_account' });
+      await firebaseAuth.signInWithPopup(provider);
+    } catch (err) {
+      if (err && err.code === 'auth/popup-blocked') {
+        var providerRedir = new firebase.auth.GoogleAuthProvider();
+        await firebaseAuth.signInWithRedirect(providerRedir);
+        return;
+      }
+      showToast('Login Google gagal: ' + (err.message || err.code || 'Periksa Authorized Domains di Firebase'));
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = originalHtml;
+    }
+  }
+
   function enterApp() {
-    localStorage.setItem(window.APP_CONFIG.STORAGE_KEY_AUTH, '1');
     document.getElementById('screen-login').classList.add('hidden');
     document.getElementById('screen-main').classList.remove('hidden');
     applyAvatarImages();
@@ -206,8 +265,13 @@
     loadDashboardData();
   }
 
-  function logoutApp() {
-    localStorage.removeItem(window.APP_CONFIG.STORAGE_KEY_AUTH);
+  async function logoutApp() {
+    if (firebaseAuth) {
+      try {
+        await firebaseAuth.signOut();
+      } catch (e) {}
+    }
+    state.authUser = null;
     document.getElementById('screen-main').classList.add('hidden');
     document.getElementById('screen-login').classList.remove('hidden');
   }
@@ -881,7 +945,7 @@
 
   // ---------- Event Listeners ----------
   function initEvents() {
-    document.getElementById('btn-login-google').addEventListener('click', enterApp);
+    document.getElementById('btn-login-google').addEventListener('click', loginWithGoogle);
     document.getElementById('btn-logout').addEventListener('click', logoutApp);
 
     document.getElementById('btn-home-avatar').addEventListener('click', openAvatarModal);
@@ -1049,10 +1113,6 @@
       quoteEl.textContent = getDailyQuote();
     }
 
-    if (localStorage.getItem(window.APP_CONFIG.STORAGE_KEY_AUTH) === '1') {
-      enterApp();
-    } else {
-      loadDashboardData();
-    }
+    initFirebaseAuth();
   });
 })();

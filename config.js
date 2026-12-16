@@ -9,7 +9,14 @@ window.APP_CONFIG = {
   STORAGE_KEY_GAS_URL: 'barberflow_gas_api_url',
   STORAGE_KEY_AUTH: 'barberflow_logged_in',
 
-  // Placeholder untuk integrasi Supabase Google OAuth tahap berikutnya
-  SUPABASE_URL: '',
-  SUPABASE_ANON_KEY: ''
+  // Konfigurasi Firebase Auth (Login with Google)
+  FIREBASE_CONFIG: {
+    apiKey: 'AIzaSyCei7cbCTJTBxUoWtxgvE1cuzpI2nHBoVQ',
+    authDomain: 'barbersema-c583c.firebaseapp.com',
+    projectId: 'barbersema-c583c',
+    storageBucket: 'barbersema-c583c.firebasestorage.app',
+    messagingSenderId: '397540981624',
+    appId: '1:397540981624:web:beb397caafde16b89c268d',
+    measurementId: 'G-084BKBMLMX'
+  }
 };
