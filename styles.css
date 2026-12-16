@@ -135,3 +135,41 @@ html, body {
   font-size: 1.125rem;
   line-height: 1.4;
 }
+
+/* ==================== COLLAPSING STICKY HEADER (ANALITIK) ==================== */
+#analitik-sticky-header {
+  background-color: rgba(244, 247, 245, 0);
+  border-bottom: 1px solid transparent;
+  transition:
+    background-color 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    backdrop-filter 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    padding 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#analitik-sticky-header.is-scrolled {
+  background-color: rgba(244, 247, 245, 0.8);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom-color: rgba(226, 232, 240, 0.75);
+  padding-top: 0.75rem;
+  padding-bottom: 0.75rem;
+}
+
+#analitik-title-wrap {
+  max-height: 40px;
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    max-height 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    margin-bottom 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#analitik-sticky-header.is-scrolled #analitik-title-wrap {
+  max-height: 0;
+  opacity: 0;
+  margin-bottom: 0;
+  transform: translateY(-8px);
+}

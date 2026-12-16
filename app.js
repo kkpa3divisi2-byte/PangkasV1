@@ -357,52 +357,83 @@
         : 'analytic-tab py-2 rounded-full text-xs font-semibold transition text-slate-600';
     });
 
-    var incomes = filterByPeriod(state.data.pendapatan || [], period);
-    var expenses = filterByPeriod(state.data.beban || [], period);
-    var totalIn = sumAmount(incomes);
-    var totalEx = sumAmount(expenses);
+    var allIncomes = state.data.pendapatan || [];
+    var todayStr = state.data.today || new Date().toISOString().slice(0, 10);
+    var todayDate = new Date(todayStr + 'T00:00:00');
+    var labels = [];
+    var incSeries = [];
+    var filteredIncomes = [];
 
+    if (period === 'week') {
+      // Minggu ini (Senin s/d Minggu)
+      var dayOfWeek = todayDate.getDay(); // 0=Min, 1=Sen, ..., 6=Sab
+      var diffToMon = dayOfWeek === 0 ? -6 : (1 - dayOfWeek);
+      var monday = new Date(todayDate.getTime() + diffToMon * 86400000);
+      var sunday = new Date(monday.getTime() + 6 * 86400000);
+      var minStr = monday.getFullYear() + '-' + String(monday.getMonth() + 1).padStart(2, '0') + '-' + String(monday.getDate()).padStart(2, '0');
+      var maxStr = sunday.getFullYear() + '-' + String(sunday.getMonth() + 1).padStart(2, '0') + '-' + String(sunday.getDate()).padStart(2, '0');
+
+      filteredIncomes = allIncomes.filter(function (x) { return x.date >= minStr && x.date <= maxStr; });
+
+      for (var d = 0; d < 7; d++) {
+        var cur = new Date(monday.getTime() + d * 86400000);
+        var curStr = cur.getFullYear() + '-' + String(cur.getMonth() + 1).padStart(2, '0') + '-' + String(cur.getDate()).padStart(2, '0');
+        labels.push(String(cur.getDate()));
+        var dayTotal = sumAmount(filteredIncomes.filter(function (x) { return x.date === curStr; }));
+        incSeries.push(dayTotal);
+      }
+    } else if (period === 'month') {
+      // Januari sampai bulan berjalan di tahun ini
+      var SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+      var curYear = todayDate.getFullYear();
+      var curMonthIdx = todayDate.getMonth();
+      var yearPrefix = String(curYear);
+      filteredIncomes = allIncomes.filter(function (x) { return String(x.date || '').indexOf(yearPrefix) === 0; });
+
+      for (var m = 0; m <= curMonthIdx; m++) {
+        var mPrefix = curYear + '-' + String(m + 1).padStart(2, '0');
+        labels.push(SHORT_MONTHS[m]);
+        var mTotal = sumAmount(filteredIncomes.filter(function (x) { return String(x.date || '').indexOf(mPrefix) === 0; }));
+        incSeries.push(mTotal);
+      }
+    } else {
+      // Tahun berdasarkan tahun yang ada di database spreadsheet saja
+      filteredIncomes = allIncomes.slice();
+      var yearSet = {};
+      allIncomes.forEach(function (item) {
+        var y = String(item.date || '').slice(0, 4);
+        if (/^\d{4}$/.test(y)) {
+          yearSet[y] = (yearSet[y] || 0) + (Number(item.amount) || 0);
+        }
+      });
+      var years = Object.keys(yearSet).sort();
+      if (years.length === 0) {
+        labels = [String(todayDate.getFullYear())];
+        incSeries = [0];
+      } else {
+        labels = years;
+        incSeries = years.map(function (y) { return yearSet[y]; });
+      }
+    }
+
+    var totalIn = sumAmount(filteredIncomes);
     document.getElementById('analytic-total-income').textContent = formatRp(totalIn);
-    document.getElementById('analytic-total-expense').textContent = formatRp(totalEx);
     document.getElementById('analytic-income-sub').innerHTML =
-      '<i data-lucide="activity" class="w-3.5 h-3.5"></i><span>' + incomes.length + ' pemasukan • ' + expenses.length + ' pengeluaran</span>';
-
-    var buckets = {};
-    incomes.forEach(function (item) {
-      var key = period === 'year' ? String(item.date).slice(0, 7) : String(item.date).slice(5, 10);
-      if (!buckets[key]) buckets[key] = { inc: 0, exp: 0 };
-      buckets[key].inc += Number(item.amount) || 0;
-    });
-    expenses.forEach(function (item) {
-      var key = period === 'year' ? String(item.date).slice(0, 7) : String(item.date).slice(5, 10);
-      if (!buckets[key]) buckets[key] = { inc: 0, exp: 0 };
-      buckets[key].exp += Number(item.amount) || 0;
-    });
-
-    var labels = Object.keys(buckets).sort().slice(-7);
-    var incSeries = labels.map(function (k) { return buckets[k].inc; });
-    var expSeries = labels.map(function (k) { return buckets[k].exp; });
+      '<i data-lucide="activity" class="w-3.5 h-3.5"></i><span>' + filteredIncomes.length + ' transaksi tercatat</span>';
 
     var ctx = document.getElementById('chart-analitik').getContext('2d');
     if (state.charts.analitik) state.charts.analitik.destroy();
     state.charts.analitik = new Chart(ctx, {
       type: 'bar',
       data: {
-        labels: labels.length ? labels : ['-'],
+        labels: labels,
         datasets: [
           {
             label: 'Pendapatan',
-            data: incSeries.length ? incSeries : [0],
+            data: incSeries,
             backgroundColor: '#059669',
             borderRadius: 8,
-            barPercentage: 0.6
-          },
-          {
-            label: 'Pengeluaran',
-            data: expSeries.length ? expSeries : [0],
-            backgroundColor: '#FDA4AF',
-            borderRadius: 8,
-            barPercentage: 0.6
+            maxBarThickness: 36
           }
         ]
       },
@@ -410,7 +441,7 @@
         responsive: true,
         maintainAspectRatio: false,
         plugins: {
-          legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11, family: 'Plus Jakarta Sans' } } }
+          legend: { display: false }
         },
         scales: {
           x: { grid: { display: false }, ticks: { font: { size: 10 } } },
@@ -426,14 +457,16 @@
       }
     });
 
-    var serviceMap = {};
-    incomes.forEach(function (item) {
+    // Top Layanan berdasarkan Qty / jumlah orang (tanpa nominal uang)
+    var serviceQtyMap = {};
+    var totalQty = filteredIncomes.length;
+    filteredIncomes.forEach(function (item) {
       var name = item.service || 'Lainnya';
-      serviceMap[name] = (serviceMap[name] || 0) + (Number(item.amount) || 0);
+      serviceQtyMap[name] = (serviceQtyMap[name] || 0) + 1;
     });
-    var sortedServices = Object.keys(serviceMap).map(function (k) {
-      return { name: k, total: serviceMap[k] };
-    }).sort(function (a, b) { return b.total - a.total; }).slice(0, 5);
+    var sortedServices = Object.keys(serviceQtyMap).map(function (k) {
+      return { name: k, qty: serviceQtyMap[k] };
+    }).sort(function (a, b) { return b.qty - a.qty; }).slice(0, 5);
 
     var topEl = document.getElementById('analytic-top-services');
     if (sortedServices.length === 0) {
@@ -442,12 +475,12 @@
     }
 
     topEl.innerHTML = sortedServices.map(function (svc) {
-      var pct = totalIn > 0 ? Math.round((svc.total / totalIn) * 100) : 0;
+      var pct = totalQty > 0 ? Math.round((svc.qty / totalQty) * 100) : 0;
       return (
         '<div>' +
           '<div class="flex items-center justify-between text-xs mb-1">' +
             '<span class="font-bold text-slate-800 truncate pr-2">' + escapeHtml(svc.name) + '</span>' +
-            '<span class="font-bold text-slate-900 shrink-0">' + formatRp(svc.total) + ' <span class="text-[10px] text-slate-400 font-medium">(' + pct + '%)</span></span>' +
+            '<span class="font-bold text-slate-900 shrink-0">' + svc.qty + ' Orang <span class="text-[10px] text-slate-400 font-medium">(' + pct + '%)</span></span>' +
           '</div>' +
           '<div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">' +
             '<div class="h-full rounded-full bg-emerald-600" style="width:' + pct + '%"></div>' +
@@ -712,18 +745,25 @@
       loadDashboardData();
     });
 
-    // Collapsing Sticky Header on scroll (Home)
+    // Collapsing Sticky Header on scroll (Home & Analitik)
     var stickyHeader = document.getElementById('home-sticky-header');
+    var analitikStickyHeader = document.getElementById('analitik-sticky-header');
     var scrollTicking = false;
     window.addEventListener('scroll', function () {
-      if (!stickyHeader || state.currentNav !== 'home') return;
       if (!scrollTicking) {
         window.requestAnimationFrame(function () {
           var y = window.scrollY || window.pageYOffset || 0;
-          if (y > 55) {
-            stickyHeader.classList.add('is-scrolled');
-          } else if (y < 15) {
-            stickyHeader.classList.remove('is-scrolled');
+          var activeHeader = state.currentNav === 'home'
+            ? stickyHeader
+            : state.currentNav === 'analitik'
+              ? analitikStickyHeader
+              : null;
+          if (activeHeader) {
+            if (y > 55) {
+              activeHeader.classList.add('is-scrolled');
+            } else if (y < 15) {
+              activeHeader.classList.remove('is-scrolled');
+            }
           }
           scrollTicking = false;
         });

@@ -39,7 +39,7 @@
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
 
-  <link rel="stylesheet" href="styles.css?v=8" />
+  <link rel="stylesheet" href="styles.css?v=9" />
 </head>
 <body class="bg-slate-200/70 font-sans text-slate-800 antialiased selection:bg-emerald-200 selection:text-emerald-900">
 
@@ -155,36 +155,30 @@
       </main>
 
       <!-- ==================== MENU 2: ANALITIK ==================== -->
-      <main id="view-analitik" class="hidden p-5 space-y-5">
-        <header class="flex items-center justify-between">
-          <h1 class="text-lg font-bold text-slate-900">Analitik Keuangan</h1>
-          <span class="w-9 h-9 rounded-full bg-white border border-slate-200 flex items-center justify-center text-emerald-700 shadow-sm">
-            <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
-          </span>
-        </header>
+      <main id="view-analitik" class="hidden px-5 pb-5 space-y-4">
+        <!-- Collapsing Sticky Header (Analitik) -->
+        <div id="analitik-sticky-header" class="sticky top-0 z-30 -mx-5 px-5 pt-5 pb-3">
+          <div id="analitik-title-wrap" class="mb-4 overflow-hidden">
+            <h1 class="text-lg font-bold text-slate-900">Analitik Keuangan</h1>
+          </div>
 
-        <!-- Period Tabs: Minggu / Bulan / Tahun -->
-        <div class="bg-white p-1.5 rounded-full shadow-sm border border-slate-100 grid grid-cols-3 gap-1">
-          <button data-analytic-period="week" class="analytic-tab py-2 rounded-full text-xs font-semibold transition text-slate-600">Minggu</button>
-          <button data-analytic-period="month" class="analytic-tab py-2 rounded-full text-xs font-semibold transition bg-[#066A4B] text-white shadow-sm">Bulan</button>
-          <button data-analytic-period="year" class="analytic-tab py-2 rounded-full text-xs font-semibold transition text-slate-600">Tahun</button>
+          <!-- Period Tabs: Minggu / Bulan / Tahun -->
+          <div class="bg-white p-1.5 rounded-full shadow-sm border border-slate-100 grid grid-cols-3 gap-1">
+            <button data-analytic-period="week" class="analytic-tab py-2 rounded-full text-xs font-semibold transition text-slate-600">Minggu</button>
+            <button data-analytic-period="month" class="analytic-tab py-2 rounded-full text-xs font-semibold transition bg-[#066A4B] text-white shadow-sm">Bulan</button>
+            <button data-analytic-period="year" class="analytic-tab py-2 rounded-full text-xs font-semibold transition text-slate-600">Tahun</button>
+          </div>
         </div>
 
-        <!-- Summary Metrics -->
+        <!-- Summary Metrics & Chart -->
         <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100">
-          <div class="flex items-start justify-between">
-            <div>
-              <p class="text-xs font-medium text-slate-500">Total Pendapatan</p>
-              <h2 id="analytic-total-income" class="text-2xl font-extrabold text-slate-900 mt-0.5">Rp 0</h2>
-              <p id="analytic-income-sub" class="text-[11px] font-semibold text-emerald-600 mt-1 flex items-center gap-1">
-                <i data-lucide="trending-up" class="w-3.5 h-3.5"></i>
-                <span>0 transaksi tercatat</span>
-              </p>
-            </div>
-            <div class="text-right">
-              <p class="text-xs font-medium text-slate-500">Total Beban</p>
-              <p id="analytic-total-expense" class="text-base font-bold text-rose-600 mt-0.5">Rp 0</p>
-            </div>
+          <div>
+            <p class="text-xs font-medium text-slate-500">Total Pendapatan</p>
+            <h2 id="analytic-total-income" class="text-2xl font-extrabold text-slate-900 mt-0.5">Rp 0</h2>
+            <p id="analytic-income-sub" class="text-[11px] font-semibold text-emerald-600 mt-1 flex items-center gap-1">
+              <i data-lucide="activity" class="w-3.5 h-3.5"></i>
+              <span>0 transaksi tercatat</span>
+            </p>
           </div>
 
           <!-- Bar Chart -->
@@ -193,11 +187,11 @@
           </div>
         </div>
 
-        <!-- Top Kategori Layanan -->
+        <!-- Top Layanan (Berdasarkan Qty / Jumlah Orang) -->
         <section class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100">
           <div class="flex items-center justify-between mb-3.5">
-            <h3 class="text-sm font-bold text-slate-900">Top Layanan & Pendapatan</h3>
-            <span class="text-[11px] text-slate-400 font-medium">Berdasarkan Tarif</span>
+            <h3 class="text-sm font-bold text-slate-900">Top Layanan</h3>
+            <span class="text-[11px] text-slate-400 font-medium">Jumlah Pelanggan</span>
           </div>
           <div id="analytic-top-services" class="space-y-3.5">
             <!-- Rendered by JS -->
@@ -439,8 +433,8 @@
 
   </div>
 
-  <script src="config.js?v=8"></script>
-  <script src="mockData.js?v=8"></script>
-  <script src="app.js?v=8"></script>
+  <script src="config.js?v=9"></script>
+  <script src="mockData.js?v=9"></script>
+  <script src="app.js?v=9"></script>
 </body>
 </html>
