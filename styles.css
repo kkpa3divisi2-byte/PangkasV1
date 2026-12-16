@@ -1,0 +1,28 @@
+/* Custom refinements for Finora-inspired mobile UI */
+html, body {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.nav-btn {
+  transition: color 0.15s ease, transform 0.15s ease;
+}
+
+.nav-btn:active {
+  transform: scale(0.94);
+}
+
+/* Subtle fade-in for switching views */
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.view-animate {
+  animation: fadeSlideUp 0.2s ease-out;
+}

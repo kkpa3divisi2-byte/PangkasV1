@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Barbershop Management — Monitoring & Profit</title>
+
+  <!-- Google Fonts: Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            emeraldDeep: '#064E3B',
+            emeraldMid: '#047857',
+            emeraldBright: '#10B981',
+            mintSoft: '#ECFDF5',
+            surface: '#F4F7F5',
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <!-- jsPDF & AutoTable for PDF Export -->
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="bg-slate-200/70 font-sans text-slate-800 antialiased selection:bg-emerald-200 selection:text-emerald-900">
+
+  <!-- Mobile App Container -->
+  <div id="app-shell" class="mx-auto min-h-screen max-w-md bg-[#F4F7F5] shadow-2xl relative flex flex-col overflow-x-hidden">
+
+    <!-- ==================== SCREEN 0: WELCOME / LOGIN ==================== -->
+    <section id="screen-login" class="flex-1 flex flex-col justify-between p-6 bg-gradient-to-b from-[#E6F4EE] via-[#F4F7F5] to-white min-h-screen">
+      <div class="pt-4 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-2xl bg-emerald-700 flex items-center justify-center text-white shadow-md shadow-emerald-700/20">
+            <i data-lucide="scissors" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <span class="font-bold text-lg tracking-tight text-slate-900 block leading-none">BarberFlow</span>
+            <span class="text-[11px] font-medium text-emerald-700">Management & Profit</span>
+          </div>
+        </div>
+        <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">v1.0</span>
+      </div>
+
+      <div class="my-auto py-6">
+        <h1 class="text-3xl font-extrabold text-slate-900 leading-tight tracking-tight">
+          Pantau Profit <br />
+          <span class="text-emerald-700">Barbershop Anda</span>
+        </h1>
+        <p class="mt-3 text-sm text-slate-500 leading-relaxed">
+          Monitoring pendapatan real-time, analitik pengeluaran, dan perhitungan bagi hasil investor langsung dari Google Spreadsheet Anda.
+        </p>
+
+        <!-- Decorative Preview Card -->
+        <div class="mt-7 rounded-3xl bg-gradient-to-br from-[#064E3B] via-[#047857] to-[#059669] p-5 text-white shadow-xl shadow-emerald-900/20 relative overflow-hidden">
+          <div class="absolute -right-8 -top-8 w-32 h-32 rounded-full bg-white/10 blur-xl"></div>
+          <div class="absolute -left-6 -bottom-10 w-28 h-28 rounded-full bg-emerald-300/10 blur-lg"></div>
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-emerald-100">Ringkasan Bulan Ini</span>
+            <span class="px-2 py-0.5 rounded-full bg-white/15 text-[10px] font-semibold">Read-Only Sync</span>
+          </div>
+          <div class="mt-3 text-2xl font-extrabold tracking-tight" id="login-preview-amount">Rp 18.450.000</div>
+          <div class="mt-4 flex items-center justify-between text-xs text-emerald-100/90 border-t border-white/15 pt-3">
+            <span>4 Menu Utama</span>
+            <span>Home • Analitik • Profit • Profil</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="pb-4 space-y-3">
+        <!-- Login With Google Button (Ready for Supabase Auth) -->
+        <button id="btn-login-google" type="button"
+          class="w-full py-3.5 px-5 rounded-full bg-[#066A4B] hover:bg-[#05573D] active:scale-[0.99] transition-all text-white font-semibold text-sm shadow-lg shadow-emerald-800/25 flex items-center justify-center gap-3">
+          <svg class="w-5 h-5 bg-white rounded-full p-0.5" viewBox="0 0 24 24">
+            <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
+            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/>
+            <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/>
+            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/>
+          </svg>
+          <span>Login with Google</span>
+        </button>
+        <p class="text-center text-[11px] text-slate-400">
+          Supabase Auth (Google OAuth) akan dihubungkan pada tahap berikutnya.
+        </p>
+      </div>
+    </section>
+
+    <!-- ==================== MAIN APP SHELL (4 MENUS) ==================== -->
+    <div id="screen-main" class="hidden flex-1 flex flex-col pb-24">
+
+      <!-- Toast Notification -->
+      <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden max-w-xs w-[90%] rounded-2xl bg-slate-900 text-white text-xs font-medium px-4 py-3 shadow-xl flex items-center gap-2.5">
+        <i data-lucide="info" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+        <span id="toast-msg">Memuat data...</span>
+      </div>
+
+      <!-- ==================== MENU 1: HOME ==================== -->
+      <main id="view-home" class="p-5 space-y-5">
+        <!-- Top Greeting -->
+        <header class="flex items-center justify-between">
+          <div>
+            <p class="text-xs font-medium text-slate-500" id="home-greeting">Selamat Datang,</p>
+            <h1 class="text-lg font-bold text-slate-900 flex items-center gap-1.5">
+              <span id="home-barber-name">Barbershop Owner</span>
+              <span>👋</span>
+            </h1>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="data-source-badge" class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">Demo</span>
+            <button id="btn-refresh-data" title="Sinkronkan Data" class="w-9 h-9 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-600 hover:text-emerald-700 hover:border-emerald-300 transition shadow-sm">
+              <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </header>
+
+        <!-- Hero Card: Ringkasan Saldo / Pendapatan -->
+        <div class="rounded-3xl bg-gradient-to-br from-[#064E3B] via-[#047857] to-[#10B981] p-5 text-white shadow-xl shadow-emerald-900/20 relative overflow-hidden">
+          <div class="absolute -right-10 -top-10 w-36 h-36 rounded-full bg-white/10"></div>
+          <div class="absolute right-6 bottom-4 w-16 h-16 rounded-full bg-white/5"></div>
+
+          <div class="flex items-center justify-between relative z-10">
+            <span class="text-xs font-medium text-emerald-100">Total Pendapatan (Bulan Ini)</span>
+            <button id="btn-toggle-balance" class="p-1.5 rounded-full bg-white/10 hover:bg-white/20 transition" title="Sembunyikan/Tampilkan Nominal">
+              <i data-lucide="eye" id="icon-eye" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <div class="mt-2 flex items-baseline gap-2 relative z-10">
+            <h2 id="home-total-income" class="text-3xl font-extrabold tracking-tight">Rp 0</h2>
+          </div>
+
+          <div class="mt-3 flex items-center justify-between relative z-10">
+            <span id="home-growth-badge" class="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-white/15 text-emerald-50">
+              <i data-lucide="trending-up" class="w-3.5 h-3.5"></i>
+              <span>+0% bulan ini</span>
+            </span>
+            <span class="text-[11px] font-medium text-emerald-100/80" id="home-period-label">Periode Berjalan</span>
+          </div>
+        </div>
+
+        <!-- Quick Summary Row -->
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="rounded-2xl bg-white p-3.5 shadow-sm border border-slate-100">
+            <div class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center mb-2">
+              <i data-lucide="arrow-down-left" class="w-4 h-4"></i>
+            </div>
+            <p class="text-[11px] text-slate-500 font-medium">Hari Ini</p>
+            <p id="home-today-income" class="text-xs font-bold text-slate-900 mt-0.5 truncate">Rp 0</p>
+          </div>
+          <div class="rounded-2xl bg-white p-3.5 shadow-sm border border-slate-100">
+            <div class="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center mb-2">
+              <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+            </div>
+            <p class="text-[11px] text-slate-500 font-medium">Beban Bln Ini</p>
+            <p id="home-month-expense" class="text-xs font-bold text-slate-900 mt-0.5 truncate">Rp 0</p>
+          </div>
+          <div class="rounded-2xl bg-white p-3.5 shadow-sm border border-slate-100">
+            <div class="w-8 h-8 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center mb-2">
+              <i data-lucide="users" class="w-4 h-4"></i>
+            </div>
+            <p class="text-[11px] text-slate-500 font-medium">Per Investor</p>
+            <p id="home-per-investor" class="text-xs font-bold text-emerald-700 mt-0.5 truncate">Rp 0</p>
+          </div>
+        </div>
+
+        <!-- Transaksi Terbaru (Maksimal 10) -->
+        <section>
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold text-slate-900">Transaksi Terbaru</h3>
+            <span class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full">Maks. 10 Terbaru</span>
+          </div>
+          <div id="home-recent-list" class="space-y-2.5">
+            <!-- Rendered by JS -->
+          </div>
+        </section>
+      </main>
+
+      <!-- ==================== MENU 2: ANALITIK ==================== -->
+      <main id="view-analitik" class="hidden p-5 space-y-5">
+        <header class="flex items-center justify-between">
+          <h1 class="text-lg font-bold text-slate-900">Analitik Keuangan</h1>
+          <span class="w-9 h-9 rounded-full bg-white border border-slate-200 flex items-center justify-center text-emerald-700 shadow-sm">
+            <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+          </span>
+        </header>
+
+        <!-- Period Tabs: Minggu / Bulan / Tahun -->
+        <div class="bg-white p-1.5 rounded-full shadow-sm border border-slate-100 grid grid-cols-3 gap-1">
+          <button data-analytic-period="week" class="analytic-tab py-2 rounded-full text-xs font-semibold transition text-slate-600">Minggu</button>
+          <button data-analytic-period="month" class="analytic-tab py-2 rounded-full text-xs font-semibold transition bg-[#066A4B] text-white shadow-sm">Bulan</button>
+          <button data-analytic-period="year" class="analytic-tab py-2 rounded-full text-xs font-semibold transition text-slate-600">Tahun</button>
+        </div>
+
+        <!-- Summary Metrics -->
+        <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100">
+          <div class="flex items-start justify-between">
+            <div>
+              <p class="text-xs font-medium text-slate-500">Total Pendapatan</p>
+              <h2 id="analytic-total-income" class="text-2xl font-extrabold text-slate-900 mt-0.5">Rp 0</h2>
+              <p id="analytic-income-sub" class="text-[11px] font-semibold text-emerald-600 mt-1 flex items-center gap-1">
+                <i data-lucide="trending-up" class="w-3.5 h-3.5"></i>
+                <span>0 transaksi tercatat</span>
+              </p>
+            </div>
+            <div class="text-right">
+              <p class="text-xs font-medium text-slate-500">Total Beban</p>
+              <p id="analytic-total-expense" class="text-base font-bold text-rose-600 mt-0.5">Rp 0</p>
+            </div>
+          </div>
+
+          <!-- Bar Chart -->
+          <div class="mt-5 h-52">
+            <canvas id="chart-analitik"></canvas>
+          </div>
+        </div>
+
+        <!-- Top Kategori Layanan -->
+        <section class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100">
+          <div class="flex items-center justify-between mb-3.5">
+            <h3 class="text-sm font-bold text-slate-900">Top Layanan & Pendapatan</h3>
+            <span class="text-[11px] text-slate-400 font-medium">Berdasarkan Tarif</span>
+          </div>
+          <div id="analytic-top-services" class="space-y-3.5">
+            <!-- Rendered by JS -->
+          </div>
+        </section>
+      </main>
+
+      <!-- ==================== MENU 3: PROFIT ==================== -->
+      <main id="view-profit" class="hidden p-5 space-y-5">
+        <header class="flex items-center justify-between">
+          <div>
+            <h1 class="text-lg font-bold text-slate-900">Profit & Bagi Hasil</h1>
+            <p class="text-[11px] text-slate-500">Perhitungan Investor Barbershop</p>
+          </div>
+          <button id="btn-export-pdf" class="px-3.5 py-2 rounded-full bg-[#066A4B] hover:bg-[#05573D] active:scale-95 transition text-white text-xs font-semibold flex items-center gap-1.5 shadow-md shadow-emerald-800/20">
+            <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
+            <span>Ekspor PDF</span>
+          </button>
+        </header>
+
+        <!-- Filter Waktu: Hari Ini / Bulan Ini / Tahun Ini -->
+        <div class="bg-white p-1.5 rounded-full shadow-sm border border-slate-100 grid grid-cols-3 gap-1">
+          <button data-profit-period="today" class="profit-tab py-2 rounded-full text-xs font-semibold transition text-slate-600">Hari Ini</button>
+          <button data-profit-period="month" class="profit-tab py-2 rounded-full text-xs font-semibold transition bg-[#066A4B] text-white shadow-sm">Bulan Ini</button>
+          <button data-profit-period="year" class="profit-tab py-2 rounded-full text-xs font-semibold transition text-slate-600">Tahun Ini</button>
+        </div>
+
+        <!-- Hero Card: Total Pendapatan Hasil Bagi Investor -->
+        <div class="rounded-3xl bg-gradient-to-br from-[#064E3B] via-[#047857] to-[#059669] p-5 text-white shadow-xl shadow-emerald-900/20">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-emerald-100">Bagian per Investor</span>
+            <span id="profit-investor-count-badge" class="px-2.5 py-0.5 rounded-full bg-white/15 text-[11px] font-semibold">0 Investor</span>
+          </div>
+          <h2 id="profit-per-investor" class="text-3xl font-extrabold tracking-tight mt-1.5">Rp 0</h2>
+          <p class="text-[11px] text-emerald-100/80 mt-1" id="profit-formula-note">
+            (Pendapatan - Beban - Over-Carry Defisit) ÷ Jumlah Investor
+          </p>
+
+          <!-- Rincian Perhitungan -->
+          <div class="mt-4 pt-3.5 border-t border-white/15 space-y-2 text-xs">
+            <div class="flex justify-between">
+              <span class="text-emerald-100">Total Pendapatan (Kol. G)</span>
+              <span id="profit-gross-income" class="font-semibold">Rp 0</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-emerald-100">Total Pengeluaran (Kol. F)</span>
+              <span id="profit-total-expense" class="font-semibold text-rose-200">- Rp 0</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-emerald-100">Over-Carry Defisit Bln Lalu</span>
+              <span id="profit-over-carry" class="font-semibold text-amber-200">- Rp 0</span>
+            </div>
+            <div class="flex justify-between pt-2 border-t border-white/15 text-sm font-bold">
+              <span>Sisa Profit Dibagikan</span>
+              <span id="profit-net-distributable">Rp 0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Daftar Investor -->
+        <section class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold text-slate-900">Rincian Bagi Hasil Investor</h3>
+            <span class="text-[11px] text-slate-400">Sheet Data_Investor</span>
+          </div>
+          <div id="profit-investor-list" class="space-y-2.5">
+            <!-- Rendered by JS -->
+          </div>
+        </section>
+
+        <!-- Grafik Pengeluaran -->
+        <section class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold text-slate-900">Grafik Pengeluaran</h3>
+            <span id="profit-expense-chart-total" class="text-xs font-bold text-rose-600">Rp 0</span>
+          </div>
+          <div class="h-52 flex items-center justify-center">
+            <canvas id="chart-profit-expense"></canvas>
+          </div>
+        </section>
+      </main>
+
+      <!-- ==================== MENU 4: PROFIL ==================== -->
+      <main id="view-profil" class="hidden p-5 space-y-5">
+        <header class="flex items-center justify-between">
+          <h1 class="text-lg font-bold text-slate-900">Profil & Pengaturan</h1>
+          <button id="btn-open-api-modal" class="w-9 h-9 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-600 hover:text-emerald-700 shadow-sm" title="Pengaturan API">
+            <i data-lucide="settings" class="w-4 h-4"></i>
+          </button>
+        </header>
+
+        <!-- User / Barbershop Identity -->
+        <div class="flex items-center gap-4 bg-white p-4 rounded-3xl shadow-sm border border-slate-100">
+          <div class="w-14 h-14 rounded-full bg-gradient-to-br from-emerald-600 to-teal-700 text-white flex items-center justify-center font-extrabold text-xl shadow-md">
+            <i data-lucide="scissors" class="w-6 h-6"></i>
+          </div>
+          <div class="min-w-0 flex-1">
+            <h2 id="profil-shop-name" class="text-base font-bold text-slate-900 truncate">Barbershop Anda</h2>
+            <p id="profil-shop-address" class="text-xs text-slate-500 truncate">Sinkronisasi Google Spreadsheet</p>
+            <p id="profil-shop-hours" class="text-[11px] font-semibold text-emerald-700 mt-0.5">Jam Operasional: -</p>
+          </div>
+        </div>
+
+        <!-- Financial Health Card (Finora Style) -->
+        <div class="rounded-3xl bg-gradient-to-r from-[#064E3B] to-[#047857] p-5 text-white shadow-lg flex items-center justify-between">
+          <div class="pr-3">
+            <p class="text-[11px] text-emerald-100 font-medium">Kesehatan Keuangan</p>
+            <h3 id="profil-health-label" class="text-xl font-extrabold mt-0.5">Sangat Sehat</h3>
+            <p id="profil-health-desc" class="text-[11px] text-emerald-100/85 mt-1">Margin profit bulan ini terjaga dengan baik.</p>
+          </div>
+          <div class="relative w-16 h-16 shrink-0 flex items-center justify-center">
+            <svg class="w-16 h-16 -rotate-90" viewBox="0 0 36 36">
+              <path class="text-white/20" stroke="currentColor" stroke-width="3.5" fill="none"
+                d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+              <path id="profil-health-ring" class="text-emerald-300" stroke="currentColor" stroke-width="3.5" stroke-dasharray="85, 100" stroke-linecap="round" fill="none"
+                d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+            </svg>
+            <span id="profil-health-pct" class="absolute text-xs font-extrabold">85%</span>
+          </div>
+        </div>
+
+        <!-- Info Ringkas Operasional -->
+        <div class="bg-white rounded-3xl divide-y divide-slate-100 shadow-sm border border-slate-100 overflow-hidden">
+          <div class="p-4 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center">
+                <i data-lucide="users" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <p class="text-xs font-bold text-slate-800">Jumlah Investor</p>
+                <p class="text-[11px] text-slate-400">Terdaftar di Data_Investor</p>
+              </div>
+            </div>
+            <span id="profil-investor-count" class="text-sm font-extrabold text-emerald-700">0</span>
+          </div>
+
+          <div class="p-4 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center">
+                <i data-lucide="user-check" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <p class="text-xs font-bold text-slate-800">Capster Aktif</p>
+                <p class="text-[11px] text-slate-400">Terdaftar di Data_Capster</p>
+              </div>
+            </div>
+            <span id="profil-capster-count" class="text-sm font-extrabold text-slate-800">0</span>
+          </div>
+
+          <button id="btn-profil-api-row" type="button" class="w-full p-4 flex items-center justify-between hover:bg-slate-50 transition text-left">
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center">
+                <i data-lucide="database" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <p class="text-xs font-bold text-slate-800">Koneksi Google Apps Script</p>
+                <p id="profil-api-status" class="text-[11px] text-slate-400">Belum dihubungkan (Mode Demo)</p>
+              </div>
+            </div>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
+          </button>
+        </div>
+
+        <!-- Log Out Button -->
+        <button id="btn-logout" type="button"
+          class="w-full py-3.5 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold text-sm flex items-center justify-center gap-2 transition border border-emerald-200">
+          <i data-lucide="log-out" class="w-4 h-4"></i>
+          <span>Log Out</span>
+        </button>
+      </main>
+
+      <!-- ==================== BOTTOM NAVIGATION (4 MENUS) ==================== -->
+      <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-white/95 backdrop-blur-md border-t border-slate-200/80 px-4 py-2.5 flex items-center justify-around z-40">
+        <button data-nav="home" class="nav-btn flex flex-col items-center gap-1 text-emerald-700 font-bold">
+          <i data-lucide="home" class="w-5 h-5"></i>
+          <span class="text-[10px]">Home</span>
+        </button>
+        <button data-nav="analitik" class="nav-btn flex flex-col items-center gap-1 text-slate-400 font-medium">
+          <i data-lucide="bar-chart-2" class="w-5 h-5"></i>
+          <span class="text-[10px]">Analitik</span>
+        </button>
+        <button data-nav="profit" class="nav-btn flex flex-col items-center gap-1 text-slate-400 font-medium">
+          <i data-lucide="pie-chart" class="w-5 h-5"></i>
+          <span class="text-[10px]">Profit</span>
+        </button>
+        <button data-nav="profil" class="nav-btn flex flex-col items-center gap-1 text-slate-400 font-medium">
+          <i data-lucide="user" class="w-5 h-5"></i>
+          <span class="text-[10px]">Profil</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- ==================== MODAL: PENGATURAN API GAS ==================== -->
+    <div id="modal-api" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-4">
+      <div class="bg-white w-full max-w-md rounded-3xl p-6 shadow-2xl space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-bold text-slate-900">Koneksi Backend Spreadsheet</h3>
+          <button id="btn-close-api-modal" class="p-1.5 rounded-full bg-slate-100 text-slate-500 hover:text-slate-800">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <p class="text-xs text-slate-500 leading-relaxed">
+          Tempelkan URL Web App hasil deploy dari Apps Script penghubung Anda (<code class="bg-slate-100 px-1 py-0.5 rounded text-[10px]">api-gas</code>). Kosongkan untuk menggunakan Mode Demo.
+        </p>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Web App URL (exec)</label>
+          <input id="input-gas-url" type="url" placeholder="https://script.google.com/macros/s/.../exec"
+            class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div class="flex gap-2.5 pt-1">
+          <button id="btn-clear-api-url" type="button" class="flex-1 py-2.5 rounded-full border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50">
+            Mode Demo
+          </button>
+          <button id="btn-save-api-url" type="button" class="flex-1 py-2.5 rounded-full bg-[#066A4B] text-white text-xs font-semibold hover:bg-[#05573D]">
+            Simpan & Sinkronkan
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script src="config.js"></script>
+  <script src="mockData.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
