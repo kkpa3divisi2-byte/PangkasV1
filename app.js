@@ -276,19 +276,23 @@
     var greet = hour < 11 ? 'Selamat Pagi,' : hour < 15 ? 'Selamat Siang,' : hour < 18 ? 'Selamat Sore,' : 'Selamat Malam,';
     document.getElementById('home-greeting').textContent = greet;
 
-    // Total Pendapatan (Bulan Ini) = Total Pendapatan (Kol. G) - Over-Carry Defisit Bln Lalu - Beban Operasional (Kol. F)
+    // Total Pendapatan (Bulan Ini) di Home = (Pendapatan Bln Ini - Over-Carry Defisit Bln Lalu - Beban Operasional Bln Ini) / Jumlah Investor
     var monthIncomes = filterByPeriod(state.data.pendapatan || [], 'month');
     var monthExpenses = filterByPeriod(state.data.beban || [], 'month');
     var totalMonthIncome = sumAmount(monthIncomes);
     var totalMonthExpense = sumAmount(monthExpenses);
     var deficit = Number(state.data.overCarryDeficit) || 0;
     var netMonthProfit = totalMonthIncome - deficit - totalMonthExpense;
+    var investorCount = (state.data.investors || []).length;
+    var perInvestorMonth = investorCount > 0 ? (netMonthProfit / investorCount) : netMonthProfit;
 
-    document.getElementById('home-total-income').textContent = state.hideBalance ? 'Rp ••••••••' : formatRp(netMonthProfit);
+    document.getElementById('home-total-income').textContent = state.hideBalance ? 'Rp ••••••••' : formatRp(perInvestorMonth);
     document.getElementById('home-period-label').textContent = state.data.monthPrefix || 'Bulan Ini';
 
     var badgeEl = document.getElementById('home-growth-badge');
-    badgeEl.innerHTML = '<i data-lucide="wallet" class="w-3.5 h-3.5"></i><span>Pendapatan bersih bulan ini</span>';
+    badgeEl.innerHTML = investorCount > 0
+      ? '<i data-lucide="users" class="w-3.5 h-3.5"></i><span>Bagi hasil ' + investorCount + ' investor</span>'
+      : '<i data-lucide="wallet" class="w-3.5 h-3.5"></i><span>Pendapatan bersih bulan ini</span>';
 
     // Maksimal 10 transaksi terbaru
     var recent = (state.data.recentTransactions || []).slice(0, 10);
