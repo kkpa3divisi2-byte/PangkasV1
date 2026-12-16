@@ -55,6 +55,7 @@
 
   var state = {
     isDemo: false,
+    isLoading: true,
     hideBalance: false,
     currentNav: 'home',
     analyticPeriod: 'month', // 'week' | 'month' | 'year'
@@ -92,7 +93,21 @@
 
   function getShopName() {
     var prof = state.data.profile || {};
-    return prof.namaUsaha || prof.namaBarbershop || 'BarberFlow';
+    return prof.namaUsaha || prof.namaBarbershop || '';
+  }
+
+  function getUserDisplayName() {
+    var users = state.data.users || [];
+    if (users.length === 0) return getShopName();
+    // Prioritaskan user aktif dengan role Administrator/Owner, lalu user aktif pertama di Data_User Kolom A
+    for (var i = 0; i < users.length; i++) {
+      var roleLower = String(users[i].role || '').toLowerCase();
+      var jabLower = String(users[i].jabatan || '').toLowerCase();
+      if (roleLower === 'administrator' || jabLower.indexOf('owner') !== -1) {
+        return users[i].namaUser;
+      }
+    }
+    return users[0].namaUser || getShopName();
   }
 
   var BARBER_QUOTES = [
@@ -238,11 +253,16 @@
     var gasUrl = getGasUrl();
     if (!gasUrl) {
       state.isDemo = true;
+      state.isLoading = false;
       state.data = window.MOCK_DASHBOARD_DATA;
+      updateWelcomeBrand();
       updateSourceBadge();
       renderCurrentView();
       return;
     }
+
+    state.isLoading = true;
+    renderCurrentView();
 
     try {
       var sep = gasUrl.indexOf('?') === -1 ? '?' : '&';
@@ -253,11 +273,24 @@
         throw new Error(json.message || 'Respon API tidak valid');
       }
       state.isDemo = false;
+      state.isLoading = false;
       state.data = json.data;
+      updateWelcomeBrand();
       updateSourceBadge();
       renderCurrentView();
     } catch (err) {
+      state.isLoading = false;
+      renderCurrentView();
       showToast('Gagal memuat data Spreadsheet: ' + err.message);
+    }
+  }
+
+  function updateWelcomeBrand() {
+    var el = document.getElementById('welcome-brand-name');
+    if (!el) return;
+    var name = getShopName();
+    if (name) {
+      el.textContent = name;
     }
   }
 
@@ -280,11 +313,35 @@
 
   // ---------- MENU 1: HOME ----------
   function renderHome() {
-    document.getElementById('home-barber-name').textContent = getShopName();
-
     var hour = new Date().getHours();
     var greet = hour < 11 ? 'Selamat Pagi,' : hour < 15 ? 'Selamat Siang,' : hour < 18 ? 'Selamat Sore,' : 'Selamat Malam,';
     document.getElementById('home-greeting').textContent = greet;
+
+    var nameEl = document.getElementById('home-barber-name');
+    var amountEl = document.getElementById('home-total-income');
+    var listEl = document.getElementById('home-recent-list');
+
+    if (state.isLoading) {
+      nameEl.innerHTML = '<span class="inline-block w-32 h-5 rounded-full bg-slate-200/80 animate-pulse align-middle"></span>';
+      amountEl.innerHTML = '<span class="inline-block w-40 h-9 rounded-2xl bg-white/25 animate-pulse align-middle"></span>';
+      listEl.innerHTML = [1, 2, 3, 4].map(function () {
+        return (
+          '<div class="bg-white rounded-2xl p-3.5 border border-slate-100 flex items-center justify-between gap-3 animate-pulse">' +
+            '<div class="flex items-center gap-3">' +
+              '<div class="w-10 h-10 rounded-2xl bg-slate-200/80"></div>' +
+              '<div class="space-y-2">' +
+                '<div class="w-32 h-3 rounded-full bg-slate-200/80"></div>' +
+                '<div class="w-20 h-2.5 rounded-full bg-slate-100"></div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="w-16 h-3.5 rounded-full bg-slate-200/80"></div>' +
+          '</div>'
+        );
+      }).join('');
+      return;
+    }
+
+    nameEl.textContent = getUserDisplayName() || 'Owner';
 
     // Total Pendapatan (Bulan Ini) di Home = (Pendapatan Bln Ini - Over-Carry Defisit Bln Lalu - Beban Operasional Bln Ini) / Jumlah Investor
     var monthIncomes = filterByPeriod(state.data.pendapatan || [], 'month');
@@ -325,7 +382,6 @@
 
     // Maksimal 10 transaksi terbaru
     var recent = (state.data.recentTransactions || []).slice(0, 10);
-    var listEl = document.getElementById('home-recent-list');
     if (recent.length === 0) {
       listEl.innerHTML = '<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-400">Belum ada transaksi tercatat.</div>';
       return;
@@ -995,6 +1051,8 @@
 
     if (localStorage.getItem(window.APP_CONFIG.STORAGE_KEY_AUTH) === '1') {
       enterApp();
+    } else {
+      loadDashboardData();
     }
   });
 })();

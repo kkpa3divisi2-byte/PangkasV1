@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Barbershop Management — Monitoring & Profit</title>
+  <title>Monitoring &amp; Profit Barbershop</title>
 
   <!-- Google Fonts: Plus Jakarta Sans -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -39,7 +39,7 @@
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
 
-  <link rel="stylesheet" href="styles.css?v=17" />
+  <link rel="stylesheet" href="styles.css?v=18" />
 </head>
 <body class="bg-slate-200/70 font-sans text-slate-800 antialiased selection:bg-emerald-200 selection:text-emerald-900">
 
@@ -50,15 +50,17 @@
     <section id="screen-login" class="flex-1 flex flex-col justify-between bg-gradient-to-b from-[#E3F2FD] via-[#F4F9F6] to-[#FAF7F2] min-h-screen relative overflow-hidden">
       <div class="px-6 pt-8 pb-2">
         <div class="flex items-center gap-2.5">
-          <div class="w-9 h-9 rounded-xl bg-[#066A4B] flex items-center justify-center text-white shadow-sm">
+          <div class="w-9 h-9 rounded-xl bg-[#066A4B] flex items-center justify-center text-white shadow-sm shrink-0">
             <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="6" cy="6" r="3"/><path d="M8.12 8.12 12 12"/><path d="M20 4 8.12 15.88"/><circle cx="6" cy="18" r="3"/><path d="M14.8 14.8 20 20"/>
             </svg>
           </div>
-          <span id="welcome-brand-name" class="font-bold text-lg tracking-tight text-slate-900">BarberFlow</span>
+          <span id="welcome-brand-name" class="font-bold text-lg tracking-tight text-slate-900">
+            <span class="inline-block w-28 h-5 rounded-full bg-slate-200/80 animate-pulse align-middle"></span>
+          </span>
         </div>
 
-        <h1 class="mt-7 text-[30px] font-extrabold text-slate-900 leading-[1.15] tracking-tight">
+        <h1 class="mt-6 text-[30px] font-extrabold text-slate-900 leading-[1.15] tracking-tight">
           Kelola Keuangan <br />
           &amp; Profit Bisnis
         </h1>
@@ -67,11 +69,11 @@
         </p>
       </div>
 
-      <!-- Finora-style Full Illustration Area -->
-      <div class="relative flex-1 flex flex-col justify-end mt-3">
-        <img src="welcome-hero.jpg?v=3" alt="BarberFlow Studio" class="w-full h-72 sm:h-80 object-cover object-center" style="mask-image: linear-gradient(to bottom, transparent 0%, black 18%, black 85%, transparent 100%); -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 18%, black 85%, transparent 100%);" />
+      <!-- Finora-style Illustration + Lifted Login Button -->
+      <div class="relative flex-1 flex flex-col justify-between mt-2">
+        <img src="welcome-hero.jpg?v=3" alt="Studio Barbershop" class="w-full h-64 sm:h-72 object-cover object-center" style="mask-image: linear-gradient(to bottom, transparent 0%, black 18%, black 85%, transparent 100%); -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 18%, black 85%, transparent 100%);" />
 
-        <div class="px-6 pb-8 pt-2 relative z-10">
+        <div class="px-6 pb-16 pt-2 relative z-10">
           <!-- Login With Google Button (Ready for Supabase Auth) -->
           <button id="btn-login-google" type="button"
             class="w-full py-3.5 px-5 rounded-full bg-[#066A4B] hover:bg-[#05573D] active:scale-[0.99] transition-all text-white font-semibold text-sm shadow-lg shadow-emerald-900/25 flex items-center justify-center gap-3">
@@ -105,7 +107,9 @@
             <div id="home-greeting-wrap" class="pr-14 mb-4 overflow-hidden">
               <p class="text-xs font-medium text-slate-500" id="home-greeting">Selamat Datang,</p>
               <h1 class="text-lg font-bold text-slate-900 flex items-center gap-1.5 truncate">
-                <span id="home-barber-name" class="truncate">Memuat...</span>
+                <span id="home-barber-name" class="truncate">
+                  <span class="inline-block w-32 h-5 rounded-full bg-slate-200/80 animate-pulse align-middle"></span>
+                </span>
                 <span>👋</span>
               </h1>
             </div>
@@ -419,8 +423,8 @@
 
   </div>
 
-  <script src="config.js?v=17"></script>
-  <script src="mockData.js?v=17"></script>
-  <script src="app.js?v=17"></script>
+  <script src="config.js?v=18"></script>
+  <script src="mockData.js?v=18"></script>
+  <script src="app.js?v=18"></script>
 </body>
 </html>
