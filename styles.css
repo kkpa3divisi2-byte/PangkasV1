@@ -4,11 +4,38 @@ html, body {
 }
 
 .nav-btn {
-  transition: color 0.15s ease, transform 0.15s ease;
+  transition: color 0.25s ease, transform 0.25s ease;
 }
 
 .nav-btn:active {
   transform: scale(0.94);
+}
+
+#nav-bubble {
+  transition: transform 0.44s cubic-bezier(0.34, 1.56, 0.64, 1);
+  will-change: transform;
+}
+
+.nav-icon-wrap {
+  transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.25s ease;
+}
+
+.nav-btn.is-active .nav-icon-wrap {
+  transform: translateY(-20px) scale(1.1);
+  color: #ffffff;
+}
+
+.nav-btn.is-active .nav-label {
+  color: #047857;
+  font-weight: 700;
+}
+
+.w-13 {
+  width: 3.25rem;
+}
+
+.h-13 {
+  height: 3.25rem;
 }
 
 /* Subtle fade-in for switching views */

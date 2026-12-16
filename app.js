@@ -212,8 +212,16 @@
       }
     });
 
+    var navOrder = { home: 0, analitik: 1, profit: 2, profil: 3 };
+    var activeIdx = navOrder[navName] !== undefined ? navOrder[navName] : 0;
+    var bubble = document.getElementById('nav-bubble');
+    if (bubble) {
+      bubble.style.transform = 'translateX(' + (activeIdx * 100) + '%)';
+    }
+
     document.querySelectorAll('.nav-btn').forEach(function (btn) {
       var isTarget = btn.getAttribute('data-nav') === navName;
+      btn.classList.toggle('is-active', isTarget);
       btn.classList.toggle('text-emerald-700', isTarget);
       btn.classList.toggle('font-bold', isTarget);
       btn.classList.toggle('text-slate-400', !isTarget);
@@ -867,6 +875,7 @@
     var homeBottom = document.getElementById('home-hero-bottom');
     var homeAmountWrap = document.getElementById('home-hero-amount-wrap');
     var homeAmount = document.getElementById('home-total-income');
+    var homeEyeBtn = document.getElementById('btn-toggle-balance');
 
     var analitikHeader = document.getElementById('analitik-sticky-header');
     var analitikTitle = document.getElementById('analitik-title-wrap');
@@ -926,6 +935,11 @@
         if (homeAmount) {
           homeAmount.style.fontSize = lerp(36, 18, t).toFixed(1) + 'px';
           homeAmount.style.lineHeight = lerp(1.0, 1.35, t).toFixed(2);
+        }
+
+        if (homeEyeBtn) {
+          homeEyeBtn.style.top = lerp(20, 7, t).toFixed(1) + 'px';
+          homeEyeBtn.style.right = lerp(16, 12, t).toFixed(1) + 'px';
         }
 
         if (homeAvatar) {
