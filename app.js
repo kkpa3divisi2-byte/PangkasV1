@@ -62,6 +62,7 @@
     data: createEmptyData(),
     charts: {
       analitik: null,
+      analitikAge: null,
       profitExpense: null
     }
   };
@@ -421,6 +422,9 @@
     document.getElementById('analytic-income-sub').innerHTML =
       '<i data-lucide="activity" class="w-3.5 h-3.5"></i><span>' + filteredIncomes.length + ' transaksi tercatat</span>';
 
+    var barInfoEl = document.getElementById('analytic-bar-info');
+    if (barInfoEl) barInfoEl.classList.add('hidden');
+
     var ctx = document.getElementById('chart-analitik').getContext('2d');
     if (state.charts.analitik) state.charts.analitik.destroy();
     state.charts.analitik = new Chart(ctx, {
@@ -440,6 +444,16 @@
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        onClick: function (evt, elements) {
+          if (!elements || !elements.length || !barInfoEl) return;
+          var idx = elements[0].index;
+          var lbl = labels[idx];
+          var val = incSeries[idx] || 0;
+          barInfoEl.innerHTML =
+            '<span class="font-bold">Periode ' + escapeHtml(lbl) + '</span>' +
+            '<span class="font-extrabold text-emerald-700">' + formatRp(val) + '</span>';
+          barInfoEl.classList.remove('hidden');
+        },
         plugins: {
           legend: { display: false }
         },
@@ -456,6 +470,97 @@
         }
       }
     });
+
+    // 1. Grafik Kategori Usia (Kolom D - Doughnut Chart)
+    var ageInfoEl = document.getElementById('analytic-age-info');
+    if (ageInfoEl) ageInfoEl.classList.add('hidden');
+
+    var ageMap = {};
+    filteredIncomes.forEach(function (item) {
+      var cat = (item.category && item.category !== '-') ? item.category : 'Dewasa';
+      if (!ageMap[cat]) ageMap[cat] = { qty: 0, amount: 0 };
+      ageMap[cat].qty += 1;
+      ageMap[cat].amount += Number(item.amount) || 0;
+    });
+    var ageLabels = Object.keys(ageMap);
+    var ageQtys = ageLabels.map(function (k) { return ageMap[k].qty; });
+    var ageColors = ['#065F46', '#10B981', '#34D399', '#F59E0B', '#0EA5E9', '#8B5CF6'];
+
+    var ageCtx = document.getElementById('chart-analitik-age').getContext('2d');
+    if (state.charts.analitikAge) state.charts.analitikAge.destroy();
+    state.charts.analitikAge = new Chart(ageCtx, {
+      type: 'doughnut',
+      data: {
+        labels: ageLabels.length ? ageLabels : ['Belum ada data'],
+        datasets: [{
+          data: ageQtys.length ? ageQtys : [1],
+          backgroundColor: ageQtys.length ? ageColors.slice(0, ageLabels.length) : ['#E2E8F0'],
+          borderWidth: 0
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: '64%',
+        onClick: function (evt, elements) {
+          if (!elements || !elements.length || !ageLabels.length || !ageInfoEl) return;
+          var idx = elements[0].index;
+          var catName = ageLabels[idx];
+          var info = ageMap[catName];
+          var totalQtyAll = filteredIncomes.length;
+          var pct = totalQtyAll > 0 ? Math.round((info.qty / totalQtyAll) * 100) : 0;
+          ageInfoEl.innerHTML =
+            '<span class="font-bold">' + escapeHtml(catName) + ' (' + info.qty + ' Orang • ' + pct + '%)</span>' +
+            '<span class="font-extrabold text-emerald-700">' + formatRp(info.amount) + '</span>';
+          ageInfoEl.classList.remove('hidden');
+        },
+        plugins: {
+          legend: { position: 'right', labels: { boxWidth: 10, font: { size: 11, family: 'Plus Jakarta Sans' } } },
+          tooltip: {
+            callbacks: {
+              label: function (ctxItem) {
+                if (!ageLabels.length) return ' Belum ada data';
+                var catName = ageLabels[ctxItem.dataIndex];
+                var info = ageMap[catName];
+                return ' ' + catName + ': ' + info.qty + ' Orang (' + formatRp(info.amount) + ')';
+              }
+            }
+          }
+        }
+      }
+    });
+
+    // 2. Top Capster (Kolom F - jumlah nyukur)
+    var capsterMap = {};
+    filteredIncomes.forEach(function (item) {
+      var cap = (item.barber && item.barber !== '-') ? item.barber.trim() : '';
+      if (!cap) return;
+      capsterMap[cap] = (capsterMap[cap] || 0) + 1;
+    });
+    var totalCapsterJobs = Object.keys(capsterMap).reduce(function (acc, k) { return acc + capsterMap[k]; }, 0);
+    var sortedCapsters = Object.keys(capsterMap).map(function (k) {
+      return { name: k, qty: capsterMap[k] };
+    }).sort(function (a, b) { return b.qty - a.qty; }).slice(0, 5);
+
+    var capEl = document.getElementById('analytic-top-capsters');
+    if (sortedCapsters.length === 0) {
+      capEl.innerHTML = '<p class="text-xs text-slate-400 text-center py-3">Belum ada data capster pada periode ini.</p>';
+    } else {
+      capEl.innerHTML = sortedCapsters.map(function (cap) {
+        var pct = totalCapsterJobs > 0 ? Math.round((cap.qty / totalCapsterJobs) * 100) : 0;
+        return (
+          '<div>' +
+            '<div class="flex items-center justify-between text-xs mb-1">' +
+              '<span class="font-bold text-slate-800 truncate pr-2">' + escapeHtml(cap.name) + '</span>' +
+              '<span class="font-bold text-slate-900 shrink-0">' + cap.qty + ' Pelanggan <span class="text-[10px] text-slate-400 font-medium">(' + pct + '%)</span></span>' +
+            '</div>' +
+            '<div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">' +
+              '<div class="h-full rounded-full bg-teal-600" style="width:' + pct + '%"></div>' +
+            '</div>' +
+          '</div>'
+        );
+      }).join('');
+    }
 
     // Top Layanan berdasarkan Qty / jumlah orang (tanpa nominal uang)
     var serviceQtyMap = {};
