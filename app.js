@@ -62,7 +62,6 @@
     data: createEmptyData(),
     charts: {
       analitik: null,
-      analitikAge: null,
       profitExpense: null
     }
   };
@@ -348,6 +347,109 @@
     }).join('');
   }
 
+  function polarToCartesian(cx, cy, r, angleDeg) {
+    var rad = (angleDeg * Math.PI) / 180;
+    return {
+      x: cx + r * Math.cos(rad),
+      y: cy - r * Math.sin(rad)
+    };
+  }
+
+  function describeArc(cx, cy, r, startAngle, endAngle) {
+    var start = polarToCartesian(cx, cy, r, startAngle);
+    var end = polarToCartesian(cx, cy, r, endAngle);
+    var largeArcFlag = Math.abs(startAngle - endAngle) > 180 ? 1 : 0;
+    return ['M', start.x.toFixed(2), start.y.toFixed(2), 'A', r, r, 0, largeArcFlag, 1, end.x.toFixed(2), end.y.toFixed(2)].join(' ');
+  }
+
+  function renderAgeSpeedometer(filteredIncomes) {
+    var container = document.getElementById('analytic-age-gauge');
+    var badge = document.getElementById('analytic-age-dominant-badge');
+    if (!container) return;
+
+    var total = filteredIncomes.length;
+    if (total === 0) {
+      if (badge) badge.textContent = 'Belum ada data';
+      container.innerHTML = '<p class="text-xs text-slate-400 text-center py-6">Belum ada data kategori usia pada periode ini.</p>';
+      return;
+    }
+
+    var counts = {};
+    filteredIncomes.forEach(function (item) {
+      var cat = (item.category && item.category !== '-') ? String(item.category).trim() : 'Dewasa';
+      counts[cat] = (counts[cat] || 0) + 1;
+    });
+
+    // Pastikan urutan konsisten: non-Dewasa (mis. Anak-anak) di kiri, Dewasa di kanan
+    var keys = Object.keys(counts).sort(function (a, b) {
+      if (a.toLowerCase() === 'dewasa') return 1;
+      if (b.toLowerCase() === 'dewasa') return -1;
+      return a.localeCompare(b);
+    });
+
+    var dominantKey = keys.reduce(function (best, k) {
+      return counts[k] > counts[best] ? k : best;
+    }, keys[0]);
+    var dominantPct = Math.round((counts[dominantKey] / total) * 100);
+    if (badge) badge.textContent = dominantPct + '% ' + dominantKey;
+
+    var palette = ['#F59E0B', '#0EA5E9', '#8B5CF6', '#059669'];
+    var cx = 140;
+    var cy = 128;
+    var r = 94;
+    var currentAngle = 180; // Kiri (180°) ke kanan (0°)
+    var arcsSvg = '';
+    var legendItems = '';
+
+    keys.forEach(function (k, idx) {
+      var qty = counts[k];
+      var pct = (qty / total) * 100;
+      var sweep = (qty / total) * 180;
+      var nextAngle = Math.max(0, currentAngle - sweep);
+      var color = k.toLowerCase() === 'dewasa' ? '#059669' : palette[idx % palette.length];
+
+      if (sweep > 0.5) {
+        arcsSvg +=
+          '<path d="' + describeArc(cx, cy, r, currentAngle, nextAngle) + '" ' +
+            'fill="none" stroke="' + color + '" stroke-width="24" stroke-linecap="butt" />';
+      }
+      currentAngle = nextAngle;
+
+      legendItems +=
+        '<div class="flex items-center gap-2">' +
+          '<span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:' + color + '"></span>' +
+          '<span class="text-xs font-bold text-slate-800">' + escapeHtml(k) + '</span>' +
+          '<span class="text-xs font-semibold text-slate-500">' + Math.round(pct) + '%</span>' +
+        '</div>';
+    });
+
+    // Hitung sudut jarum: -90° (paling kiri) s/d +90° (paling kanan)
+    var rightKey = keys[keys.length - 1];
+    var rightPct = (counts[rightKey] / total) * 100;
+    var needleDeg = keys.length === 1 ? 0 : (-90 + (rightPct / 100) * 180);
+
+    container.innerHTML =
+      '<div class="flex flex-col items-center">' +
+        '<svg viewBox="0 0 280 155" class="w-full max-w-[280px] overflow-visible">' +
+          '<path d="' + describeArc(cx, cy, r, 180, 0) + '" fill="none" stroke="#F1F5F9" stroke-width="24" />' +
+          arcsSvg +
+          '<!-- Needle -->' +
+          '<g style="transform: rotate(' + needleDeg.toFixed(1) + 'deg); transform-origin: ' + cx + 'px ' + cy + 'px; transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);">' +
+            '<polygon points="' + (cx - 4) + ',' + cy + ' ' + cx + ',' + (cy - 76) + ' ' + (cx + 4) + ',' + cy + '" fill="#0F172A" />' +
+            '<circle cx="' + cx + '" cy="' + cy + '" r="8" fill="#0F172A" />' +
+            '<circle cx="' + cx + '" cy="' + cy + '" r="3.5" fill="#FFFFFF" />' +
+          '</g>' +
+        '</svg>' +
+        '<div class="text-center -mt-2">' +
+          '<p class="text-lg font-extrabold text-slate-900">' + dominantPct + '% ' + escapeHtml(dominantKey) + '</p>' +
+          '<p class="text-[11px] text-slate-400">Dominasi Kategori Usia</p>' +
+        '</div>' +
+        '<div class="mt-4 w-full flex items-center justify-around pt-3 border-t border-slate-100">' +
+          legendItems +
+        '</div>' +
+      '</div>';
+  }
+
   // ---------- MENU 2: ANALITIK ----------
   function renderAnalitik() {
     var period = state.analyticPeriod;
@@ -422,9 +524,6 @@
     document.getElementById('analytic-income-sub').innerHTML =
       '<i data-lucide="activity" class="w-3.5 h-3.5"></i><span>' + filteredIncomes.length + ' transaksi tercatat</span>';
 
-    var barInfoEl = document.getElementById('analytic-bar-info');
-    if (barInfoEl) barInfoEl.classList.add('hidden');
-
     var ctx = document.getElementById('chart-analitik').getContext('2d');
     if (state.charts.analitik) state.charts.analitik.destroy();
     state.charts.analitik = new Chart(ctx, {
@@ -444,16 +543,6 @@
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        onClick: function (evt, elements) {
-          if (!elements || !elements.length || !barInfoEl) return;
-          var idx = elements[0].index;
-          var lbl = labels[idx];
-          var val = incSeries[idx] || 0;
-          barInfoEl.innerHTML =
-            '<span class="font-bold">Periode ' + escapeHtml(lbl) + '</span>' +
-            '<span class="font-extrabold text-emerald-700">' + formatRp(val) + '</span>';
-          barInfoEl.classList.remove('hidden');
-        },
         plugins: {
           legend: { display: false }
         },
@@ -471,96 +560,8 @@
       }
     });
 
-    // 1. Grafik Kategori Usia (Kolom D - Doughnut Chart)
-    var ageInfoEl = document.getElementById('analytic-age-info');
-    if (ageInfoEl) ageInfoEl.classList.add('hidden');
-
-    var ageMap = {};
-    filteredIncomes.forEach(function (item) {
-      var cat = (item.category && item.category !== '-') ? item.category : 'Dewasa';
-      if (!ageMap[cat]) ageMap[cat] = { qty: 0, amount: 0 };
-      ageMap[cat].qty += 1;
-      ageMap[cat].amount += Number(item.amount) || 0;
-    });
-    var ageLabels = Object.keys(ageMap);
-    var ageQtys = ageLabels.map(function (k) { return ageMap[k].qty; });
-    var ageColors = ['#065F46', '#10B981', '#34D399', '#F59E0B', '#0EA5E9', '#8B5CF6'];
-
-    var ageCtx = document.getElementById('chart-analitik-age').getContext('2d');
-    if (state.charts.analitikAge) state.charts.analitikAge.destroy();
-    state.charts.analitikAge = new Chart(ageCtx, {
-      type: 'doughnut',
-      data: {
-        labels: ageLabels.length ? ageLabels : ['Belum ada data'],
-        datasets: [{
-          data: ageQtys.length ? ageQtys : [1],
-          backgroundColor: ageQtys.length ? ageColors.slice(0, ageLabels.length) : ['#E2E8F0'],
-          borderWidth: 0
-        }]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        cutout: '64%',
-        onClick: function (evt, elements) {
-          if (!elements || !elements.length || !ageLabels.length || !ageInfoEl) return;
-          var idx = elements[0].index;
-          var catName = ageLabels[idx];
-          var info = ageMap[catName];
-          var totalQtyAll = filteredIncomes.length;
-          var pct = totalQtyAll > 0 ? Math.round((info.qty / totalQtyAll) * 100) : 0;
-          ageInfoEl.innerHTML =
-            '<span class="font-bold">' + escapeHtml(catName) + ' (' + info.qty + ' Orang • ' + pct + '%)</span>' +
-            '<span class="font-extrabold text-emerald-700">' + formatRp(info.amount) + '</span>';
-          ageInfoEl.classList.remove('hidden');
-        },
-        plugins: {
-          legend: { position: 'right', labels: { boxWidth: 10, font: { size: 11, family: 'Plus Jakarta Sans' } } },
-          tooltip: {
-            callbacks: {
-              label: function (ctxItem) {
-                if (!ageLabels.length) return ' Belum ada data';
-                var catName = ageLabels[ctxItem.dataIndex];
-                var info = ageMap[catName];
-                return ' ' + catName + ': ' + info.qty + ' Orang (' + formatRp(info.amount) + ')';
-              }
-            }
-          }
-        }
-      }
-    });
-
-    // 2. Top Capster (Kolom F - jumlah nyukur)
-    var capsterMap = {};
-    filteredIncomes.forEach(function (item) {
-      var cap = (item.barber && item.barber !== '-') ? item.barber.trim() : '';
-      if (!cap) return;
-      capsterMap[cap] = (capsterMap[cap] || 0) + 1;
-    });
-    var totalCapsterJobs = Object.keys(capsterMap).reduce(function (acc, k) { return acc + capsterMap[k]; }, 0);
-    var sortedCapsters = Object.keys(capsterMap).map(function (k) {
-      return { name: k, qty: capsterMap[k] };
-    }).sort(function (a, b) { return b.qty - a.qty; }).slice(0, 5);
-
-    var capEl = document.getElementById('analytic-top-capsters');
-    if (sortedCapsters.length === 0) {
-      capEl.innerHTML = '<p class="text-xs text-slate-400 text-center py-3">Belum ada data capster pada periode ini.</p>';
-    } else {
-      capEl.innerHTML = sortedCapsters.map(function (cap) {
-        var pct = totalCapsterJobs > 0 ? Math.round((cap.qty / totalCapsterJobs) * 100) : 0;
-        return (
-          '<div>' +
-            '<div class="flex items-center justify-between text-xs mb-1">' +
-              '<span class="font-bold text-slate-800 truncate pr-2">' + escapeHtml(cap.name) + '</span>' +
-              '<span class="font-bold text-slate-900 shrink-0">' + cap.qty + ' Pelanggan <span class="text-[10px] text-slate-400 font-medium">(' + pct + '%)</span></span>' +
-            '</div>' +
-            '<div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">' +
-              '<div class="h-full rounded-full bg-teal-600" style="width:' + pct + '%"></div>' +
-            '</div>' +
-          '</div>'
-        );
-      }).join('');
-    }
+    // 1. Kategori Usia Speedometer Gauge (Kolom D - proporsional berdasarkan jumlah)
+    renderAgeSpeedometer(filteredIncomes);
 
     // Top Layanan berdasarkan Qty / jumlah orang (tanpa nominal uang)
     var serviceQtyMap = {};

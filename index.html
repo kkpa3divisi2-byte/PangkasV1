@@ -39,7 +39,7 @@
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
 
-  <link rel="stylesheet" href="styles.css?v=10" />
+  <link rel="stylesheet" href="styles.css?v=11" />
 </head>
 <body class="bg-slate-200/70 font-sans text-slate-800 antialiased selection:bg-emerald-200 selection:text-emerald-900">
 
@@ -185,33 +185,16 @@
           <div class="mt-5 h-52">
             <canvas id="chart-analitik"></canvas>
           </div>
-          <div id="analytic-bar-info" class="hidden mt-3 px-3.5 py-2.5 rounded-2xl bg-emerald-50 border border-emerald-100 text-xs text-emerald-900 flex items-center justify-between">
-            <!-- Populated when bar clicked -->
-          </div>
         </div>
 
-        <!-- Kategori Usia (Doughnut Chart - Kolom D) -->
+        <!-- Kategori Usia (Speedometer Gauge - Kolom D) -->
         <section class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100">
-          <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center justify-between mb-2">
             <h3 class="text-sm font-bold text-slate-900">Kategori Usia</h3>
-            <span class="text-[11px] text-slate-400 font-medium">Klik grafik untuk detail</span>
+            <span id="analytic-age-dominant-badge" class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full">-</span>
           </div>
-          <div class="h-48 flex items-center justify-center">
-            <canvas id="chart-analitik-age"></canvas>
-          </div>
-          <div id="analytic-age-info" class="hidden mt-3 px-3.5 py-2.5 rounded-2xl bg-emerald-50 border border-emerald-100 text-xs text-emerald-900 flex items-center justify-between">
-            <!-- Populated when doughnut slice clicked -->
-          </div>
-        </section>
-
-        <!-- Capster Terbanyak Nyukur (Kolom F) -->
-        <section class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100">
-          <div class="flex items-center justify-between mb-3.5">
-            <h3 class="text-sm font-bold text-slate-900">Top Capster</h3>
-            <span class="text-[11px] text-slate-400 font-medium">Jumlah Cukuran</span>
-          </div>
-          <div id="analytic-top-capsters" class="space-y-3.5">
-            <!-- Rendered by JS -->
+          <div id="analytic-age-gauge" class="pt-2">
+            <!-- Rendered by JS (Proportional Speedometer SVG) -->
           </div>
         </section>
 
@@ -461,8 +444,8 @@
 
   </div>
 
-  <script src="config.js?v=10"></script>
-  <script src="mockData.js?v=10"></script>
-  <script src="app.js?v=10"></script>
+  <script src="config.js?v=11"></script>
+  <script src="mockData.js?v=11"></script>
+  <script src="app.js?v=11"></script>
 </body>
 </html>
