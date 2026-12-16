@@ -221,6 +221,8 @@
     });
 
     renderCurrentView();
+    window.scrollTo(0, 0);
+    if (window.__applyScrollEffects) window.__applyScrollEffects();
   }
 
   // ---------- Data Fetching ----------
@@ -856,34 +858,114 @@
 
     document.getElementById('btn-export-pdf').addEventListener('click', exportProfitPdf);
 
-    // Collapsing Sticky Header on scroll (Home, Analitik, Profit)
-    var stickyHeader = document.getElementById('home-sticky-header');
-    var analitikStickyHeader = document.getElementById('analitik-sticky-header');
+    // Continuous 60fps Scroll-Linked Header (Home, Analitik, Profit)
+    var homeHeader = document.getElementById('home-sticky-header');
+    var homeGreeting = document.getElementById('home-greeting-wrap');
+    var homeAvatar = document.getElementById('btn-home-avatar');
+    var homeCard = document.getElementById('home-hero-card');
+    var homeTop = document.getElementById('home-hero-top');
+    var homeBottom = document.getElementById('home-hero-bottom');
+    var homeAmountWrap = document.getElementById('home-hero-amount-wrap');
+    var homeAmount = document.getElementById('home-total-income');
+
+    var analitikHeader = document.getElementById('analitik-sticky-header');
+    var analitikTitle = document.getElementById('analitik-title-wrap');
     var profitStickyHeader = document.getElementById('profit-sticky-header');
+
+    function lerp(a, b, t) {
+      return a + (b - a) * t;
+    }
+
+    function applyScrollEffects() {
+      var y = window.scrollY || window.pageYOffset || 0;
+
+      if (state.currentNav === 'home' && homeHeader) {
+        var t = Math.min(1, Math.max(0, y / 165));
+        var fadeT = Math.min(1, t * 1.45);
+
+        homeHeader.style.backgroundColor = 'rgba(244, 247, 245, ' + (t * 0.82).toFixed(3) + ')';
+        homeHeader.style.backdropFilter = t > 0.05 ? 'blur(' + (t * 14).toFixed(1) + 'px)' : 'none';
+        homeHeader.style.webkitBackdropFilter = homeHeader.style.backdropFilter;
+        homeHeader.style.borderBottomColor = 'rgba(226, 232, 240, ' + (t * 0.75).toFixed(3) + ')';
+        homeHeader.style.paddingTop = lerp(20, 12, t).toFixed(1) + 'px';
+        homeHeader.style.paddingBottom = lerp(12, 12, t).toFixed(1) + 'px';
+
+        if (homeGreeting) {
+          homeGreeting.style.maxHeight = lerp(60, 0, t).toFixed(1) + 'px';
+          homeGreeting.style.marginBottom = lerp(16, 0, t).toFixed(1) + 'px';
+          homeGreeting.style.opacity = Math.max(0, 1 - fadeT).toFixed(3);
+          homeGreeting.style.transform = 'translateY(' + lerp(0, -8, t).toFixed(1) + 'px)';
+        }
+
+        if (homeCard) {
+          homeCard.style.marginRight = lerp(0, 52, t).toFixed(1) + 'px';
+          homeCard.style.paddingTop = lerp(28, 11, t).toFixed(1) + 'px';
+          homeCard.style.paddingBottom = lerp(28, 11, t).toFixed(1) + 'px';
+          homeCard.style.paddingLeft = lerp(24, 18, t).toFixed(1) + 'px';
+          homeCard.style.paddingRight = lerp(24, 18, t).toFixed(1) + 'px';
+          homeCard.style.borderRadius = lerp(24, 18, t).toFixed(1) + 'px';
+        }
+
+        if (homeTop) {
+          homeTop.style.maxHeight = lerp(40, 0, t).toFixed(1) + 'px';
+          homeTop.style.opacity = Math.max(0, 1 - fadeT).toFixed(3);
+        }
+
+        if (homeBottom) {
+          homeBottom.style.maxHeight = lerp(48, 0, t).toFixed(1) + 'px';
+          homeBottom.style.marginTop = lerp(20, 0, t).toFixed(1) + 'px';
+          homeBottom.style.paddingTop = lerp(14, 0, t).toFixed(1) + 'px';
+          homeBottom.style.opacity = Math.max(0, 1 - fadeT).toFixed(3);
+          homeBottom.style.borderTopWidth = t > 0.7 ? '0px' : '1px';
+        }
+
+        if (homeAmountWrap) {
+          homeAmountWrap.style.marginTop = lerp(12, 0, t).toFixed(1) + 'px';
+        }
+
+        if (homeAmount) {
+          homeAmount.style.fontSize = lerp(36, 18, t).toFixed(1) + 'px';
+          homeAmount.style.lineHeight = lerp(1.0, 1.35, t).toFixed(2);
+        }
+
+        if (homeAvatar) {
+          var avSize = lerp(44, 40, t);
+          homeAvatar.style.width = avSize.toFixed(1) + 'px';
+          homeAvatar.style.height = avSize.toFixed(1) + 'px';
+          homeAvatar.style.top = lerp(0, 4, t).toFixed(1) + 'px';
+        }
+      } else if (state.currentNav === 'analitik' && analitikHeader) {
+        var ta = Math.min(1, Math.max(0, y / 44));
+        analitikHeader.style.backgroundColor = 'rgba(244, 247, 245, ' + (ta * 0.82).toFixed(3) + ')';
+        analitikHeader.style.backdropFilter = ta > 0.05 ? 'blur(' + (ta * 14).toFixed(1) + 'px)' : 'none';
+        analitikHeader.style.webkitBackdropFilter = analitikHeader.style.backdropFilter;
+        analitikHeader.style.borderBottomColor = 'rgba(226, 232, 240, ' + (ta * 0.75).toFixed(3) + ')';
+        analitikHeader.style.paddingTop = lerp(20, 12, ta).toFixed(1) + 'px';
+        if (analitikTitle) {
+          analitikTitle.style.maxHeight = lerp(32, 0, ta).toFixed(1) + 'px';
+          analitikTitle.style.marginBottom = lerp(16, 0, ta).toFixed(1) + 'px';
+          analitikTitle.style.opacity = Math.max(0, 1 - ta * 1.4).toFixed(3);
+        }
+      } else if (state.currentNav === 'profit' && profitStickyHeader) {
+        if (y > 40) {
+          profitStickyHeader.classList.add('is-scrolled');
+        } else {
+          profitStickyHeader.classList.remove('is-scrolled');
+        }
+      }
+    }
+
     var scrollTicking = false;
     window.addEventListener('scroll', function () {
       if (!scrollTicking) {
         window.requestAnimationFrame(function () {
-          var y = window.scrollY || window.pageYOffset || 0;
-          var activeHeader = state.currentNav === 'home'
-            ? stickyHeader
-            : state.currentNav === 'analitik'
-              ? analitikStickyHeader
-              : state.currentNav === 'profit'
-                ? profitStickyHeader
-                : null;
-          if (activeHeader) {
-            if (y > 55) {
-              activeHeader.classList.add('is-scrolled');
-            } else if (y < 15) {
-              activeHeader.classList.remove('is-scrolled');
-            }
-          }
+          applyScrollEffects();
           scrollTicking = false;
         });
         scrollTicking = true;
       }
     }, { passive: true });
+    window.__applyScrollEffects = applyScrollEffects;
   }
 
   // ---------- Bootstrap ----------

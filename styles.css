@@ -27,151 +27,28 @@ html, body {
   animation: fadeSlideUp 0.2s ease-out;
 }
 
-/* ==================== COLLAPSING STICKY HEADER (HOME) ==================== */
+/* ==================== CONTINUOUS SCROLL-LINKED HEADER (HOME) ==================== */
 #home-sticky-header {
   background-color: rgba(244, 247, 245, 0);
   border-bottom: 1px solid transparent;
-  transition:
-    background-color 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-    backdrop-filter 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-    padding 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: background-color, backdrop-filter, padding;
 }
 
-#home-sticky-header.is-scrolled {
-  background-color: rgba(244, 247, 245, 0.78);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border-bottom-color: rgba(226, 232, 240, 0.75);
-  padding-top: 0.75rem;
-  padding-bottom: 0.75rem;
-}
-
-#home-greeting-wrap {
-  max-height: 64px;
-  opacity: 1;
-  transform: translateY(0);
-  transition:
-    max-height 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-    margin-bottom 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-#home-sticky-header.is-scrolled #home-greeting-wrap {
-  max-height: 0;
-  opacity: 0;
-  margin-bottom: 0;
-  transform: translateY(-8px);
-}
-
-#btn-home-avatar {
-  position: absolute;
-  top: 0;
-  right: 0;
-  transition:
-    top 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-    width 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-    height 0.38s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-#home-sticky-header.is-scrolled #btn-home-avatar {
-  top: 50%;
-  transform: translateY(-50%);
-  width: 2.5rem;
-  height: 2.5rem;
-}
-
-#home-hero-card {
-  margin-right: 0;
-  transition:
-    margin-right 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-    padding 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-    border-radius 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.38s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-#home-sticky-header.is-scrolled #home-hero-card {
-  margin-right: 3.25rem;
-  padding: 0.7rem 1.1rem;
-  border-radius: 1.125rem;
-  box-shadow: 0 8px 20px -6px rgba(6, 78, 59, 0.25);
-}
-
+#home-greeting-wrap,
+#btn-home-avatar,
+#home-hero-card,
 #home-hero-top,
-#home-hero-bottom {
-  max-height: 52px;
-  opacity: 1;
-  transition:
-    max-height 0.34s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1),
-    margin-top 0.34s cubic-bezier(0.22, 1, 0.36, 1),
-    padding-top 0.34s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-#home-sticky-header.is-scrolled #home-hero-top,
-#home-sticky-header.is-scrolled #home-hero-bottom {
-  max-height: 0;
-  opacity: 0;
-  margin-top: 0;
-  padding-top: 0;
-  border-top-width: 0;
-}
-
-#home-hero-amount-wrap {
-  transition: margin-top 0.38s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-#home-sticky-header.is-scrolled #home-hero-amount-wrap {
-  margin-top: 0;
-}
-
+#home-hero-bottom,
+#home-hero-amount-wrap,
 #home-total-income {
-  transition: font-size 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform, opacity, max-height, padding, margin, font-size;
 }
 
-#home-sticky-header.is-scrolled #home-total-income {
-  font-size: 1.125rem;
-  line-height: 1.4;
-}
-
-/* ==================== COLLAPSING STICKY HEADER (ANALITIK) ==================== */
+/* ==================== CONTINUOUS SCROLL-LINKED HEADER (ANALITIK) ==================== */
 #analitik-sticky-header {
   background-color: rgba(244, 247, 245, 0);
   border-bottom: 1px solid transparent;
-  transition:
-    background-color 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-    backdrop-filter 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-    padding 0.38s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-#analitik-sticky-header.is-scrolled {
-  background-color: rgba(244, 247, 245, 0.8);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border-bottom-color: rgba(226, 232, 240, 0.75);
-  padding-top: 0.75rem;
-  padding-bottom: 0.75rem;
-}
-
-#analitik-title-wrap {
-  max-height: 40px;
-  opacity: 1;
-  transform: translateY(0);
-  transition:
-    max-height 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-    margin-bottom 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-#analitik-sticky-header.is-scrolled #analitik-title-wrap {
-  max-height: 0;
-  opacity: 0;
-  margin-bottom: 0;
-  transform: translateY(-8px);
+  will-change: background-color, backdrop-filter, padding;
 }
 
 /* ==================== STICKY FILTER BAR (PROFIT) ==================== */
