@@ -43,7 +43,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 
-  <link rel="stylesheet" href="styles.css?v=20" />
+  <link rel="stylesheet" href="styles.css?v=21" />
 </head>
 <body class="bg-slate-200/70 font-sans text-slate-800 antialiased selection:bg-emerald-200 selection:text-emerald-900">
 
@@ -410,6 +410,25 @@
       </nav>
     </div>
 
+    <!-- ==================== MODAL: AKSES DITOLAK ==================== -->
+    <div id="modal-access-denied" class="fixed inset-0 z-50 hidden bg-slate-900/55 backdrop-blur-xs flex items-center justify-center p-5">
+      <div class="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl text-center space-y-4 view-animate">
+        <div class="w-14 h-14 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center mx-auto">
+          <i data-lucide="shield-alert" class="w-7 h-7"></i>
+        </div>
+        <div class="space-y-1.5">
+          <h3 class="text-lg font-extrabold text-slate-900">Akses Ditolak</h3>
+          <p id="access-denied-msg" class="text-xs text-slate-500 leading-relaxed">
+            Email Anda tidak terdaftar di sistem. Silakan hubungi Administrator.
+          </p>
+        </div>
+        <button id="btn-close-access-denied" type="button"
+          class="w-full py-3 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition shadow-md shadow-rose-600/20">
+          Mengerti
+        </button>
+      </div>
+    </div>
+
     <!-- ==================== MODAL: PILIH AVATAR PROFIL ==================== -->
     <div id="modal-avatar" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-4">
       <div class="bg-white w-full max-w-md rounded-3xl p-6 shadow-2xl space-y-4">
@@ -428,8 +447,8 @@
 
   </div>
 
-  <script src="config.js?v=20"></script>
-  <script src="mockData.js?v=20"></script>
-  <script src="app.js?v=20"></script>
+  <script src="config.js?v=21"></script>
+  <script src="mockData.js?v=21"></script>
+  <script src="app.js?v=21"></script>
 </body>
 </html>

@@ -220,7 +220,13 @@
         box.classList.add('hidden');
       }
     }
-    if (msg) showToast(msg);
+    var modal = document.getElementById('modal-access-denied');
+    var modalMsg = document.getElementById('access-denied-msg');
+    if (modal && modalMsg && msg) {
+      modalMsg.textContent = msg;
+      modal.classList.remove('hidden');
+      if (window.lucide) window.lucide.createIcons();
+    }
   }
 
   function isEmailAllowedInSheet(email) {
@@ -992,6 +998,9 @@
     document.getElementById('btn-change-avatar-text').addEventListener('click', openAvatarModal);
     document.getElementById('btn-close-avatar-modal').addEventListener('click', function () {
       document.getElementById('modal-avatar').classList.add('hidden');
+    });
+    document.getElementById('btn-close-access-denied').addEventListener('click', function () {
+      document.getElementById('modal-access-denied').classList.add('hidden');
     });
 
     document.getElementById('btn-toggle-balance').addEventListener('click', function () {
