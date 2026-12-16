@@ -282,9 +282,9 @@
     var totalMonthIncome = sumAmount(monthIncomes);
     var totalMonthExpense = sumAmount(monthExpenses);
     var deficit = Number(state.data.overCarryDeficit) || 0;
-    var netMonthProfit = totalMonthIncome - deficit - totalMonthExpense;
+    var netMonthProfit = Math.max(0, totalMonthIncome - deficit - totalMonthExpense);
     var investorCount = (state.data.investors || []).length;
-    var perInvestorMonth = investorCount > 0 ? (netMonthProfit / investorCount) : netMonthProfit;
+    var perInvestorMonth = investorCount > 0 ? Math.max(0, netMonthProfit / investorCount) : netMonthProfit;
 
     document.getElementById('home-total-income').textContent = state.hideBalance ? 'Rp ••••••••' : formatRp(perInvestorMonth);
 
@@ -602,11 +602,11 @@
     var expenses = filterByPeriod(state.data.beban || [], period);
     var grossIncome = sumAmount(incomes);
     var totalExpense = sumAmount(expenses);
-    var overCarry = period === 'month' ? (Number(state.data.overCarryDeficit) || 0) : 0;
-    var netDistributable = grossIncome - overCarry - totalExpense;
+    var overCarry = Number(state.data.overCarryDeficit) || 0;
+    var netDistributable = Math.max(0, grossIncome - overCarry - totalExpense);
     var investors = state.data.investors || [];
     var investorCount = investors.length;
-    var perInvestor = investorCount > 0 ? netDistributable / investorCount : 0;
+    var perInvestor = investorCount > 0 ? Math.max(0, netDistributable / investorCount) : 0;
 
     return {
       period: period,
