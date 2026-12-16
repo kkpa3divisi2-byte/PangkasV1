@@ -51,7 +51,7 @@
     monthPrefix: monthPrefix,
     yearPrefix: yearPrefix,
     profile: {
-      namaBarbershop: 'BarberFlow Studio (Demo)',
+      namaUsaha: 'BarberFlow Studio (Demo)',
       alamat: 'Jl. Merdeka No. 12, Makassar',
       jamBuka: '10:00',
       jamTutup: '22:00'

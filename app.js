@@ -3,13 +3,63 @@
  * 100% Read-Only terhadap Google Spreadsheet melalui Google Apps Script Bridge.
  */
 (function () {
+  var AVATAR_STORAGE_KEY = 'barberflow_avatar_id';
+
+  function makeSvgAvatar(bg, hair, shirt, label) {
+    var svg =
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80">' +
+        '<rect width="80" height="80" fill="' + bg + '"/>' +
+        '<circle cx="40" cy="31" r="14" fill="#FDE6D8"/>' +
+        '<path d="M26 28c0-10 6-16 14-16s14 6 14 16c-3-4-8-6-14-6s-11 2-14 6z" fill="' + hair + '"/>' +
+        '<path d="M16 78c2-15 11-22 24-22s22 7 24 22z" fill="' + shirt + '"/>' +
+        '<circle cx="35" cy="32" r="1.8" fill="#1E293B"/>' +
+        '<circle cx="45" cy="32" r="1.8" fill="#1E293B"/>' +
+        '<path d="M36 38c2.5 2 5.5 2 8 0" stroke="#9A3412" stroke-width="1.8" fill="none" stroke-linecap="round"/>' +
+      '</svg>';
+    return {
+      id: label,
+      src: 'data:image/svg+xml;utf8,' + encodeURIComponent(svg)
+    };
+  }
+
+  var AVATARS = [
+    makeSvgAvatar('#D1FAE5', '#1E293B', '#047857', 'av1'),
+    makeSvgAvatar('#DBEAFE', '#0F172A', '#1D4ED8', 'av2'),
+    makeSvgAvatar('#FEF3C7', '#451A03', '#D97706', 'av3'),
+    makeSvgAvatar('#FCE7F3', '#3B0764', '#BE185D', 'av4'),
+    makeSvgAvatar('#E0E7FF', '#312E81', '#4338CA', 'av5'),
+    makeSvgAvatar('#CCFBF1', '#134E4A', '#0F766E', 'av6'),
+    makeSvgAvatar('#FEE2E2', '#7F1D1D', '#B91C1C', 'av7'),
+    makeSvgAvatar('#F3F4F6', '#374151', '#111827', 'av8')
+  ];
+
+  function createEmptyData() {
+    var now = new Date();
+    var yyyy = now.getFullYear();
+    var mm = String(now.getMonth() + 1).padStart(2, '0');
+    var dd = String(now.getDate()).padStart(2, '0');
+    return {
+      today: yyyy + '-' + mm + '-' + dd,
+      monthPrefix: yyyy + '-' + mm,
+      yearPrefix: String(yyyy),
+      profile: {},
+      investors: [],
+      capsters: [],
+      overCarryDeficit: 0,
+      recentTransactions: [],
+      pendapatan: [],
+      beban: [],
+      closing: []
+    };
+  }
+
   var state = {
-    isDemo: true,
+    isDemo: false,
     hideBalance: false,
     currentNav: 'home',
     analyticPeriod: 'month', // 'week' | 'month' | 'year'
     profitPeriod: 'month',   // 'today' | 'month' | 'year'
-    data: window.MOCK_DASHBOARD_DATA,
+    data: createEmptyData(),
     charts: {
       analitik: null,
       profitExpense: null
@@ -40,6 +90,11 @@
     return (saved && saved.trim()) ? saved.trim() : window.APP_CONFIG.DEFAULT_GAS_API_URL;
   }
 
+  function getShopName() {
+    var prof = state.data.profile || {};
+    return prof.namaUsaha || prof.namaBarbershop || 'Barbershop Anda';
+  }
+
   function filterByPeriod(items, period) {
     var today = state.data.today;
     var monthPrefix = state.data.monthPrefix;
@@ -67,11 +122,54 @@
     return items.reduce(function (acc, item) { return acc + (Number(item.amount) || 0); }, 0);
   }
 
+  // ---------- Avatar Management ----------
+  function getSelectedAvatar() {
+    var savedId = localStorage.getItem(AVATAR_STORAGE_KEY) || 'av1';
+    for (var i = 0; i < AVATARS.length; i++) {
+      if (AVATARS[i].id === savedId) return AVATARS[i];
+    }
+    return AVATARS[0];
+  }
+
+  function applyAvatarImages() {
+    var av = getSelectedAvatar();
+    var homeImg = document.getElementById('home-avatar-img');
+    var profImg = document.getElementById('profil-avatar-img');
+    if (homeImg) homeImg.src = av.src;
+    if (profImg) profImg.src = av.src;
+  }
+
+  function openAvatarModal() {
+    var current = getSelectedAvatar().id;
+    var grid = document.getElementById('avatar-grid');
+    grid.innerHTML = AVATARS.map(function (av) {
+      var ring = av.id === current ? 'ring-3 ring-emerald-600 scale-105' : 'border border-slate-200 hover:border-emerald-400';
+      return (
+        '<button type="button" data-avatar-id="' + av.id + '" class="avatar-choice rounded-2xl overflow-hidden aspect-square p-1 bg-slate-50 transition ' + ring + '">' +
+          '<img src="' + av.src + '" alt="' + av.id + '" class="w-full h-full rounded-xl object-cover" />' +
+        '</button>'
+      );
+    }).join('');
+
+    grid.querySelectorAll('.avatar-choice').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var id = btn.getAttribute('data-avatar-id');
+        localStorage.setItem(AVATAR_STORAGE_KEY, id);
+        applyAvatarImages();
+        document.getElementById('modal-avatar').classList.add('hidden');
+        showToast('Avatar profil diperbarui');
+      });
+    });
+
+    document.getElementById('modal-avatar').classList.remove('hidden');
+  }
+
   // ---------- Navigation & Auth ----------
   function enterApp() {
     localStorage.setItem(window.APP_CONFIG.STORAGE_KEY_AUTH, '1');
     document.getElementById('screen-login').classList.add('hidden');
     document.getElementById('screen-main').classList.remove('hidden');
+    applyAvatarImages();
     switchNav(state.currentNav);
     loadDashboardData();
   }
@@ -120,7 +218,6 @@
     }
 
     try {
-      showToast('Menyinkronkan data dari Spreadsheet...');
       var sep = gasUrl.indexOf('?') === -1 ? '?' : '&';
       var res = await fetch(gasUrl + sep + 'action=dashboard');
       if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -132,27 +229,17 @@
       state.data = json.data;
       updateSourceBadge();
       renderCurrentView();
-      showToast('Data berhasil disinkronkan!');
     } catch (err) {
-      state.isDemo = true;
-      state.data = window.MOCK_DASHBOARD_DATA;
-      updateSourceBadge();
-      renderCurrentView();
-      showToast('Gagal terhubung ke GAS (' + err.message + '). Menampilkan Mode Demo.');
+      showToast('Gagal memuat data Spreadsheet: ' + err.message);
     }
   }
 
   function updateSourceBadge() {
-    var badge = document.getElementById('data-source-badge');
     var apiStatus = document.getElementById('profil-api-status');
-    if (state.isDemo) {
-      badge.textContent = 'Demo';
-      badge.className = 'text-[10px] font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800';
-      if (apiStatus) apiStatus.textContent = 'Belum dihubungkan (Mode Demo)';
-    } else {
-      badge.textContent = 'Live';
-      badge.className = 'text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800';
-      if (apiStatus) apiStatus.textContent = 'Terhubung ke Spreadsheet (Read-Only)';
+    if (apiStatus) {
+      apiStatus.textContent = state.isDemo
+        ? 'Belum dihubungkan (Mode Demo)'
+        : 'Terhubung ke Spreadsheet (Read-Only)';
     }
   }
 
@@ -166,33 +253,25 @@
 
   // ---------- MENU 1: HOME ----------
   function renderHome() {
-    var shopName = (state.data.profile && state.data.profile.namaBarbershop) || 'Barbershop Owner';
-    document.getElementById('home-barber-name').textContent = shopName;
+    document.getElementById('home-barber-name').textContent = getShopName();
 
     var hour = new Date().getHours();
     var greet = hour < 11 ? 'Selamat Pagi,' : hour < 15 ? 'Selamat Siang,' : hour < 18 ? 'Selamat Sore,' : 'Selamat Malam,';
     document.getElementById('home-greeting').textContent = greet;
 
+    // Total Pendapatan (Bulan Ini) = Hasil pengurangan (Pendapatan - Pengeluaran - Over-Carry Defisit bulan lalu)
     var monthIncomes = filterByPeriod(state.data.pendapatan || [], 'month');
-    var todayIncomes = filterByPeriod(state.data.pendapatan || [], 'today');
     var monthExpenses = filterByPeriod(state.data.beban || [], 'month');
-
     var totalMonthIncome = sumAmount(monthIncomes);
-    var totalTodayIncome = sumAmount(todayIncomes);
     var totalMonthExpense = sumAmount(monthExpenses);
     var deficit = Number(state.data.overCarryDeficit) || 0;
-    var investorCount = (state.data.investors || []).length;
-    var netMonth = totalMonthIncome - totalMonthExpense - deficit;
-    var perInvestor = investorCount > 0 ? netMonth / investorCount : 0;
+    var netMonthProfit = totalMonthIncome - totalMonthExpense - deficit;
 
-    document.getElementById('home-total-income').textContent = state.hideBalance ? 'Rp ••••••••' : formatRp(totalMonthIncome);
-    document.getElementById('home-today-income').textContent = state.hideBalance ? '••••••' : formatRp(totalTodayIncome);
-    document.getElementById('home-month-expense').textContent = state.hideBalance ? '••••••' : formatRp(totalMonthExpense);
-    document.getElementById('home-per-investor').textContent = state.hideBalance ? '••••••' : formatRp(perInvestor);
-
+    document.getElementById('home-total-income').textContent = state.hideBalance ? 'Rp ••••••••' : formatRp(netMonthProfit);
     document.getElementById('home-period-label').textContent = state.data.monthPrefix || 'Bulan Ini';
+
     var badgeEl = document.getElementById('home-growth-badge');
-    badgeEl.innerHTML = '<i data-lucide="receipt" class="w-3.5 h-3.5"></i><span>' + monthIncomes.length + ' transaksi bulan ini</span>';
+    badgeEl.innerHTML = '<i data-lucide="wallet" class="w-3.5 h-3.5"></i><span>Pendapatan bersih bulan ini</span>';
 
     // Maksimal 10 transaksi terbaru
     var recent = (state.data.recentTransactions || []).slice(0, 10);
@@ -248,7 +327,6 @@
     document.getElementById('analytic-income-sub').innerHTML =
       '<i data-lucide="activity" class="w-3.5 h-3.5"></i><span>' + incomes.length + ' pemasukan • ' + expenses.length + ' pengeluaran</span>';
 
-    // Build chart buckets
     var buckets = {};
     incomes.forEach(function (item) {
       var key = period === 'year' ? String(item.date).slice(0, 7) : String(item.date).slice(5, 10);
@@ -308,7 +386,6 @@
       }
     });
 
-    // Top Services
     var serviceMap = {};
     incomes.forEach(function (item) {
       var name = item.service || 'Lainnya';
@@ -346,7 +423,6 @@
     var expenses = filterByPeriod(state.data.beban || [], period);
     var grossIncome = sumAmount(incomes);
     var totalExpense = sumAmount(expenses);
-    // Over-carry defisit bulan lalu diterapkan pada perhitungan Bulan Ini (sesuai rumus user)
     var overCarry = period === 'month' ? (Number(state.data.overCarryDeficit) || 0) : 0;
     var netDistributable = grossIncome - totalExpense - overCarry;
     var investors = state.data.investors || [];
@@ -386,7 +462,6 @@
     document.getElementById('profit-net-distributable').textContent = formatRp(p.netDistributable);
     document.getElementById('profit-expense-chart-total').textContent = formatRp(p.totalExpense);
 
-    // Investor list
     var invEl = document.getElementById('profit-investor-list');
     if (p.investors.length === 0) {
       invEl.innerHTML = '<p class="text-xs text-slate-400 text-center py-2">Belum ada investor terdaftar di Data_Investor.</p>';
@@ -407,7 +482,6 @@
       }).join('');
     }
 
-    // Expense Doughnut Chart
     var expGroup = {};
     p.expenses.forEach(function (ex) {
       var label = ex.itemName || ex.vendor || 'Operasional';
@@ -448,7 +522,7 @@
     }
     var p = computeProfitSummary(state.profitPeriod);
     var periodLabel = state.profitPeriod === 'today' ? 'Hari Ini' : state.profitPeriod === 'month' ? 'Bulan Ini' : 'Tahun Ini';
-    var shopName = (state.data.profile && state.data.profile.namaBarbershop) || 'Barbershop';
+    var shopName = getShopName();
 
     var doc = new window.jspdf.jsPDF();
     doc.setFontSize(16);
@@ -500,10 +574,8 @@
   // ---------- MENU 4: PROFIL ----------
   function renderProfil() {
     var prof = state.data.profile || {};
-    document.getElementById('profil-shop-name').textContent = prof.namaBarbershop || 'Barbershop Anda';
+    document.getElementById('profil-shop-name').textContent = getShopName();
     document.getElementById('profil-shop-address').textContent = prof.alamat || 'Alamat belum diatur di Data_Profil';
-    var jam = (prof.jamBuka && prof.jamTutup) ? (prof.jamBuka + ' - ' + prof.jamTutup) : '-';
-    document.getElementById('profil-shop-hours').textContent = 'Jam Operasional: ' + jam;
 
     document.getElementById('profil-investor-count').textContent = (state.data.investors || []).length + ' Orang';
     var activeCapsters = (state.data.capsters || []).filter(function (c) {
@@ -511,7 +583,6 @@
     }).length;
     document.getElementById('profil-capster-count').textContent = activeCapsters + ' Aktif';
 
-    // Financial Health calculation (month margin)
     var p = computeProfitSummary('month');
     var marginPct = p.grossIncome > 0 ? Math.max(0, Math.min(100, Math.round((p.netDistributable / p.grossIncome) * 100))) : 0;
     document.getElementById('profil-health-pct').textContent = marginPct + '%';
@@ -536,7 +607,13 @@
   function initEvents() {
     document.getElementById('btn-login-google').addEventListener('click', enterApp);
     document.getElementById('btn-logout').addEventListener('click', logoutApp);
-    document.getElementById('btn-refresh-data').addEventListener('click', loadDashboardData);
+
+    document.getElementById('btn-home-avatar').addEventListener('click', openAvatarModal);
+    document.getElementById('btn-profil-avatar').addEventListener('click', openAvatarModal);
+    document.getElementById('btn-change-avatar-text').addEventListener('click', openAvatarModal);
+    document.getElementById('btn-close-avatar-modal').addEventListener('click', function () {
+      document.getElementById('modal-avatar').classList.add('hidden');
+    });
 
     document.getElementById('btn-toggle-balance').addEventListener('click', function () {
       state.hideBalance = !state.hideBalance;
@@ -599,12 +676,13 @@
   // ---------- Bootstrap ----------
   document.addEventListener('DOMContentLoaded', function () {
     initEvents();
+    applyAvatarImages();
     if (window.lucide) window.lucide.createIcons();
 
-    // Update login preview amount from mock data
-    var previewAmt = sumAmount(filterByPeriod(window.MOCK_DASHBOARD_DATA.pendapatan, 'month'));
     var previewEl = document.getElementById('login-preview-amount');
-    if (previewEl) previewEl.textContent = formatRp(previewAmt);
+    if (previewEl) {
+      previewEl.textContent = getGasUrl() ? 'Terhubung Spreadsheet' : 'Mode Preview';
+    }
 
     if (localStorage.getItem(window.APP_CONFIG.STORAGE_KEY_AUTH) === '1') {
       enterApp();
