@@ -39,7 +39,7 @@
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
 
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=2" />
 </head>
 <body class="bg-slate-200/70 font-sans text-slate-800 antialiased selection:bg-emerald-200 selection:text-emerald-900">
 
@@ -51,7 +51,9 @@
       <div class="pt-4 flex items-center justify-between">
         <div class="flex items-center gap-2.5">
           <div class="w-10 h-10 rounded-2xl bg-emerald-700 flex items-center justify-center text-white shadow-md shadow-emerald-700/20">
-            <i data-lucide="scissors" class="w-5 h-5"></i>
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="6" cy="6" r="3"/><path d="M8.12 8.12 12 12"/><path d="M20 4 8.12 15.88"/><circle cx="6" cy="18" r="3"/><path d="M14.8 14.8 20 20"/>
+            </svg>
           </div>
           <div>
             <span class="font-bold text-lg tracking-tight text-slate-900 block leading-none">BarberFlow</span>
@@ -78,7 +80,7 @@
             <span class="text-xs font-medium text-emerald-100">Ringkasan Bulan Ini</span>
             <span class="px-2 py-0.5 rounded-full bg-white/15 text-[10px] font-semibold">Read-Only Sync</span>
           </div>
-          <div class="mt-3 text-2xl font-extrabold tracking-tight" id="login-preview-amount">Memuat...</div>
+          <div class="mt-3 text-2xl font-extrabold tracking-tight" id="login-preview-amount">Siap Dipantau</div>
           <div class="mt-4 flex items-center justify-between text-xs text-emerald-100/90 border-t border-white/15 pt-3">
             <span>4 Menu Utama</span>
             <span>Home • Analitik • Profit • Profil</span>
@@ -452,8 +454,8 @@
 
   </div>
 
-  <script src="config.js"></script>
-  <script src="mockData.js"></script>
-  <script src="app.js"></script>
+  <script src="config.js?v=2"></script>
+  <script src="mockData.js?v=2"></script>
+  <script src="app.js?v=2"></script>
 </body>
 </html>
