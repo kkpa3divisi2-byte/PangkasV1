@@ -255,7 +255,7 @@
         localStorage.setItem(AVATAR_STORAGE_KEY, id);
         applyAvatarImages();
         document.getElementById('modal-avatar').classList.add('hidden');
-        showToast('Avatar profil diperbarui');
+        showToast('Profil sudah diperbarui');
       });
     });
 
