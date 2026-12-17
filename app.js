@@ -154,6 +154,61 @@
     return BARBER_QUOTES[dayOfYear % BARBER_QUOTES.length];
   }
 
+  function normalizePct(rawPct) {
+    var n = Number(rawPct) || 0;
+    return (n > 0 && n <= 1) ? (n * 100) : n;
+  }
+
+  function getActiveInvestor() {
+    var investors = state.data.investors || [];
+    if (!investors.length) return null;
+    var uName = String(getUserDisplayName() || '').toLowerCase().trim();
+    for (var i = 0; i < investors.length; i++) {
+      if (String(investors[i].nama || '').toLowerCase().trim() === uName) {
+        return investors[i];
+      }
+    }
+    return investors[0];
+  }
+
+  function findClosingForMonth(yearNum, monthIdxZeroBased) {
+    var INDO_MONTHS_LC = ['januari', 'februari', 'maret', 'april', 'mei', 'juni', 'juli', 'agustus', 'september', 'oktober', 'november', 'desember'];
+    var mName = INDO_MONTHS_LC[monthIdxZeroBased] || '';
+    var yStr = String(yearNum);
+    var ymPrefix = yStr + '-' + String(monthIdxZeroBased + 1).padStart(2, '0');
+    var closingList = state.data.closing || [];
+    for (var i = 0; i < closingList.length; i++) {
+      var p = String(closingList[i].periode || '').toLowerCase().trim();
+      if (!p) continue;
+      if (p.indexOf(ymPrefix) !== -1 || (mName && p.indexOf(mName) !== -1 && p.indexOf(yStr) !== -1)) {
+        return closingList[i];
+      }
+    }
+    return null;
+  }
+
+  function parseClosingYearMonth(periodeStr) {
+    var INDO_MONTHS_LC = ['januari', 'februari', 'maret', 'april', 'mei', 'juni', 'juli', 'agustus', 'september', 'oktober', 'november', 'desember'];
+    var p = String(periodeStr || '').toLowerCase().trim();
+    var ymMatch = p.match(/^(\d{4})-(\d{2})/);
+    if (ymMatch) {
+      return { year: parseInt(ymMatch[1], 10), monthIdx: parseInt(ymMatch[2], 10) - 1 };
+    }
+    var yMatch = p.match(/(\d{4})/);
+    var year = yMatch ? parseInt(yMatch[1], 10) : null;
+    var monthIdx = -1;
+    for (var i = 0; i < INDO_MONTHS_LC.length; i++) {
+      if (p.indexOf(INDO_MONTHS_LC[i]) !== -1) {
+        monthIdx = i;
+        break;
+      }
+    }
+    if (year !== null && monthIdx >= 0) {
+      return { year: year, monthIdx: monthIdx };
+    }
+    return null;
+  }
+
   function filterByPeriod(items, period) {
     var today = state.data.today;
     var monthPrefix = state.data.monthPrefix;
@@ -487,7 +542,8 @@
       stack2.style.background = MONTH_CARD_GRADIENTS[(mIdx + 2) % 12];
     }
 
-    // Hitung pendapatan & beban di bulan yang dipilih
+    // Ambil Pendapatan Bersih dari Sheet Closing (Kolom K) berdasarkan bulan di Kolom B
+    var closingRow = findClosingForMonth(activeYear, mIdx);
     var monthIncomes = (state.data.pendapatan || []).filter(function (x) {
       return String(x.date || '').indexOf(targetPrefix) === 0;
     });
@@ -497,39 +553,46 @@
     var totalMonthIncome = sumAmount(monthIncomes);
     var totalMonthExpense = sumAmount(monthExpenses);
 
-    // Hitung Over-Carry Defisit bulan sebelumnya untuk bulan yang dipilih
+    // Hitung bulan sebelumnya untuk perbandingan % & fallback over-carry
     var prevDate = new Date(activeYear, mIdx - 1, 1);
-    var prevPrefix = prevDate.getFullYear() + '-' + String(prevDate.getMonth() + 1).padStart(2, '0');
+    var prevYear = prevDate.getFullYear();
+    var prevMIdx = prevDate.getMonth();
+    var prevPrefix = prevYear + '-' + String(prevMIdx + 1).padStart(2, '0');
+    var prevClosingRow = findClosingForMonth(prevYear, prevMIdx);
     var prevMonthIncomes = (state.data.pendapatan || []).filter(function (x) {
       return String(x.date || '').indexOf(prevPrefix) === 0;
     });
-    var prevMonthExpenses = (state.data.beban || []).filter(function (x) {
-      return String(x.date || '').indexOf(prevPrefix) === 0;
-    });
-    var totalPrevIncome = sumAmount(prevMonthIncomes);
-    var totalPrevExpense = sumAmount(prevMonthExpenses);
+    var totalPrevIncome = prevClosingRow
+      ? (Number(prevClosingRow.pendapatanBersih) || 0)
+      : sumAmount(prevMonthIncomes);
 
-    var deficit = 0;
-    if (targetPrefix === state.data.monthPrefix) {
-      deficit = Number(state.data.overCarryDeficit) || 0;
+    var netMonthProfit = 0;
+    if (closingRow) {
+      netMonthProfit = Math.max(0, Number(closingRow.pendapatanBersih) || 0);
+    } else if (targetPrefix === state.data.monthPrefix) {
+      var deficit = Number(state.data.overCarryDeficit) || 0;
+      netMonthProfit = Math.max(0, totalMonthIncome - deficit - totalMonthExpense);
     } else {
-      var prevNet = totalPrevIncome - totalPrevExpense;
-      deficit = prevNet < 0 ? Math.abs(prevNet) : 0;
+      netMonthProfit = Math.max(0, totalMonthIncome - totalMonthExpense);
     }
 
-    var netMonthProfit = Math.max(0, totalMonthIncome - deficit - totalMonthExpense);
-    var investorCount = (state.data.investors || []).length;
-    var perInvestorMonth = investorCount > 0 ? Math.max(0, netMonthProfit / investorCount) : netMonthProfit;
+    // Distribusikan berdasarkan % investor di Data_Investor Kolom D
+    var activeInv = getActiveInvestor();
+    var invPct = activeInv ? normalizePct(activeInv.bagiHasilPct) : 100;
+    var invShare = Math.max(0, netMonthProfit * (invPct / 100));
 
-    document.getElementById('home-total-income').textContent = state.hideBalance ? 'Rp ••••••••' : formatRp(perInvestorMonth);
+    document.getElementById('home-total-income').textContent = state.hideBalance ? 'Rp ••••••••' : formatRp(invShare);
     document.getElementById('home-period-label').textContent = INDO_MONTHS[mIdx] || 'Bulan Ini';
 
     var badgeEl = document.getElementById('home-growth-badge');
     if (totalPrevIncome > 0) {
-      var diffPct = ((totalMonthIncome - totalPrevIncome) / totalPrevIncome) * 100;
+      var baseCur = closingRow ? netMonthProfit : totalMonthIncome;
+      var diffPct = ((baseCur - totalPrevIncome) / totalPrevIncome) * 100;
       var sign = diffPct >= 0 ? '+' : '';
       var iconTrend = diffPct >= 0 ? 'trending-up' : 'trending-down';
       badgeEl.innerHTML = '<i data-lucide="' + iconTrend + '" class="w-3.5 h-3.5"></i><span>' + sign + diffPct.toFixed(1) + '% vs bln lalu</span>';
+    } else if (activeInv) {
+      badgeEl.innerHTML = '<i data-lucide="pie-chart" class="w-3.5 h-3.5"></i><span>' + escapeHtml(activeInv.nama) + ' (' + invPct + '%)</span>';
     } else {
       badgeEl.innerHTML = '<i data-lucide="calendar" class="w-3.5 h-3.5"></i><span>' + monthIncomes.length + ' transaksi</span>';
     }
@@ -690,15 +753,18 @@
     });
 
     var allIncomes = state.data.pendapatan || [];
+    var allClosing = state.data.closing || [];
     var todayStr = state.data.today || new Date().toISOString().slice(0, 10);
     var todayDate = new Date(todayStr + 'T00:00:00');
     var labels = [];
     var incSeries = [];
     var filteredIncomes = [];
+    var totalIn = 0;
+    var subText = '';
 
     if (period === 'week') {
-      // Minggu ini (Senin s/d Minggu)
-      var dayOfWeek = todayDate.getDay(); // 0=Min, 1=Sen, ..., 6=Sab
+      // Mingguan: ambil dari Data_Pendapatan minggu ini (Senin s/d Minggu)
+      var dayOfWeek = todayDate.getDay();
       var diffToMon = dayOfWeek === 0 ? -6 : (1 - dayOfWeek);
       var monday = new Date(todayDate.getTime() + diffToMon * 86400000);
       var sunday = new Date(monday.getTime() + 6 * 86400000);
@@ -706,52 +772,62 @@
       var maxStr = sunday.getFullYear() + '-' + String(sunday.getMonth() + 1).padStart(2, '0') + '-' + String(sunday.getDate()).padStart(2, '0');
 
       filteredIncomes = allIncomes.filter(function (x) { return x.date >= minStr && x.date <= maxStr; });
+      totalIn = sumAmount(filteredIncomes);
+      subText = filteredIncomes.length + ' transaksi minggu ini';
 
       for (var d = 0; d < 7; d++) {
         var cur = new Date(monday.getTime() + d * 86400000);
         var curStr = cur.getFullYear() + '-' + String(cur.getMonth() + 1).padStart(2, '0') + '-' + String(cur.getDate()).padStart(2, '0');
         labels.push(String(cur.getDate()));
-        var dayTotal = sumAmount(filteredIncomes.filter(function (x) { return x.date === curStr; }));
-        incSeries.push(dayTotal);
+        incSeries.push(sumAmount(filteredIncomes.filter(function (x) { return x.date === curStr; })));
       }
     } else if (period === 'month') {
-      // Januari sampai bulan berjalan di tahun ini
+      // Bulanan: nominal & grafik dari Sheet Closing Kolom K (Januari s/d bulan berjalan)
       var SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
       var curYear = todayDate.getFullYear();
       var curMonthIdx = todayDate.getMonth();
       var yearPrefix = String(curYear);
       filteredIncomes = allIncomes.filter(function (x) { return String(x.date || '').indexOf(yearPrefix) === 0; });
 
+      var closedCount = 0;
       for (var m = 0; m <= curMonthIdx; m++) {
-        var mPrefix = curYear + '-' + String(m + 1).padStart(2, '0');
         labels.push(SHORT_MONTHS[m]);
-        var mTotal = sumAmount(filteredIncomes.filter(function (x) { return String(x.date || '').indexOf(mPrefix) === 0; }));
-        incSeries.push(mTotal);
+        var cRow = findClosingForMonth(curYear, m);
+        var val = cRow ? (Number(cRow.pendapatanBersih) || 0) : 0;
+        if (cRow) closedCount++;
+        incSeries.push(val);
+        totalIn += val;
       }
+      subText = closedCount + ' bulan tercatat di Closing';
     } else {
-      // Tahun berdasarkan tahun yang ada di database spreadsheet saja
+      // Tahunan: jumlahkan Sheet Closing Kolom K per tahun yang ada di Closing
       filteredIncomes = allIncomes.slice();
-      var yearSet = {};
-      allIncomes.forEach(function (item) {
-        var y = String(item.date || '').slice(0, 4);
-        if (/^\d{4}$/.test(y)) {
-          yearSet[y] = (yearSet[y] || 0) + (Number(item.amount) || 0);
+      var closingYearMap = {};
+      allClosing.forEach(function (c) {
+        var parsed = parseClosingYearMonth(c.periode);
+        if (parsed && parsed.year) {
+          var yStr = String(parsed.year);
+          closingYearMap[yStr] = (closingYearMap[yStr] || 0) + (Number(c.pendapatanBersih) || 0);
         }
       });
-      var years = Object.keys(yearSet).sort();
+      var years = Object.keys(closingYearMap).sort();
       if (years.length === 0) {
         labels = [String(todayDate.getFullYear())];
         incSeries = [0];
+        totalIn = 0;
       } else {
         labels = years;
-        incSeries = years.map(function (y) { return yearSet[y]; });
+        incSeries = years.map(function (y) {
+          totalIn += closingYearMap[y];
+          return closingYearMap[y];
+        });
       }
+      subText = allClosing.length + ' periode di Sheet Closing';
     }
 
-    var totalIn = sumAmount(filteredIncomes);
     document.getElementById('analytic-total-income').textContent = formatRp(totalIn);
     document.getElementById('analytic-income-sub').innerHTML =
-      '<i data-lucide="activity" class="w-3.5 h-3.5"></i><span>' + filteredIncomes.length + ' transaksi tercatat</span>';
+      '<i data-lucide="activity" class="w-3.5 h-3.5"></i><span>' + subText + '</span>';
 
     var ctx = document.getElementById('chart-analitik').getContext('2d');
     if (state.charts.analitik) state.charts.analitik.destroy();
@@ -835,7 +911,12 @@
     var netDistributable = Math.max(0, grossIncome - overCarry - totalExpense);
     var investors = state.data.investors || [];
     var investorCount = investors.length;
-    var perInvestor = investorCount > 0 ? Math.max(0, netDistributable / investorCount) : 0;
+
+    var activeInv = getActiveInvestor();
+    var activePct = activeInv ? normalizePct(activeInv.bagiHasilPct) : 0;
+    var perInvestor = activeInv
+      ? Math.max(0, netDistributable * (activePct / 100))
+      : (investorCount > 0 ? Math.max(0, netDistributable / investorCount) : 0);
 
     return {
       period: period,
@@ -847,7 +928,9 @@
       netDistributable: netDistributable,
       investors: investors,
       investorCount: investorCount,
-      perInvestor: perInvestor
+      perInvestor: perInvestor,
+      activeInvestor: activeInv,
+      activePct: activePct
     };
   }
 
@@ -870,21 +953,33 @@
     document.getElementById('profit-net-distributable').textContent = formatRp(p.netDistributable);
     document.getElementById('profit-expense-chart-total').textContent = formatRp(p.totalExpense);
 
+    // Jika filter "Hari Ini" dan tidak ada beban operasional hari ini, sembunyikan baris Beban Operasional
+    var expenseRowEl = document.getElementById('profit-expense-row');
+    if (expenseRowEl) {
+      if (period === 'today' && p.totalExpense === 0) {
+        expenseRowEl.classList.add('hidden');
+      } else {
+        expenseRowEl.classList.remove('hidden');
+      }
+    }
+
     var invEl = document.getElementById('profit-investor-list');
     if (p.investors.length === 0) {
       invEl.innerHTML = '<p class="text-xs text-slate-400 text-center py-2">Belum ada investor terdaftar di Data_Investor.</p>';
     } else {
       invEl.innerHTML = p.investors.map(function (inv, idx) {
+        var pct = normalizePct(inv.bagiHasilPct);
+        var shareAmt = Math.max(0, p.netDistributable * (pct / 100));
         return (
           '<div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 border border-slate-100">' +
             '<div class="flex items-center gap-3 min-w-0">' +
               '<div class="w-8 h-8 rounded-full bg-emerald-100 text-emerald-800 font-bold text-xs flex items-center justify-center shrink-0">' + (idx + 1) + '</div>' +
               '<div class="min-w-0">' +
-                '<p class="text-xs font-bold text-slate-900 truncate">' + escapeHtml(inv.nama) + '</p>' +
+                '<p class="text-xs font-bold text-slate-900 truncate">' + escapeHtml(inv.nama) + ' <span class="text-emerald-700 font-semibold">(' + pct + '%)</span></p>' +
                 '<p class="text-[10px] text-slate-400 truncate">Rek: ' + escapeHtml(inv.rekening || '-') + '</p>' +
               '</div>' +
             '</div>' +
-            '<span class="text-xs font-extrabold ' + (p.perInvestor >= 0 ? 'text-emerald-700' : 'text-rose-600') + ' shrink-0">' + formatRp(p.perInvestor) + '</span>' +
+            '<span class="text-xs font-extrabold ' + (shareAmt > 0 ? 'text-emerald-700' : 'text-slate-600') + ' shrink-0">' + formatRp(shareAmt) + '</span>' +
           '</div>'
         );
       }).join('');
@@ -1012,9 +1107,11 @@
     if (p.investors.length > 0) {
       doc.autoTable({
         startY: doc.lastAutoTable.finalY + 10,
-        head: [['No', 'Nama Investor', 'Rekening', 'Bagian Profit']],
+        head: [['No', 'Nama Investor', 'Porsi (%)', 'Rekening', 'Bagian Profit']],
         body: p.investors.map(function (inv, i) {
-          return [i + 1, inv.nama, inv.rekening || '-', formatRp(p.perInvestor)];
+          var pct = normalizePct(inv.bagiHasilPct);
+          var shareAmt = Math.max(0, p.netDistributable * (pct / 100));
+          return [i + 1, inv.nama, pct + '%', inv.rekening || '-', formatRp(shareAmt)];
         }),
         headStyles: { fillColor: [4, 120, 87] }
       });
