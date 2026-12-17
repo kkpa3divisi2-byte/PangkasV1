@@ -58,6 +58,7 @@
     isLoading: true,
     authUser: null,
     hideBalance: false,
+    selectedMonthIdx: new Date().getMonth(), // 0 = Jan .. 11 = Des
     currentNav: 'home',
     analyticPeriod: 'month', // 'week' | 'month' | 'year'
     profitPeriod: 'month',   // 'today' | 'month' | 'year'
@@ -67,6 +68,21 @@
       profitExpense: null
     }
   };
+
+  var MONTH_CARD_GRADIENTS = [
+    'linear-gradient(135deg, #065F46 0%, #059669 55%, #34D399 100%)', // Jan - Emerald
+    'linear-gradient(135deg, #115E59 0%, #0D9488 55%, #2DD4BF 100%)', // Feb - Teal
+    'linear-gradient(135deg, #155E75 0%, #0891B2 55%, #22D3EE 100%)', // Mar - Cyan
+    'linear-gradient(135deg, #1E3A8A 0%, #2563EB 55%, #60A5FA 100%)', // Apr - Royal Blue
+    'linear-gradient(135deg, #3730A3 0%, #4F46E5 55%, #818CF8 100%)', // Mei - Indigo
+    'linear-gradient(135deg, #5B21B6 0%, #7C3AED 55%, #A78BFA 100%)', // Jun - Violet
+    'linear-gradient(135deg, #86198F 0%, #C026D3 55%, #E879F9 100%)', // Jul - Magenta
+    'linear-gradient(135deg, #9F1239 0%, #E11D48 55%, #FB7185 100%)', // Agu - Rose
+    'linear-gradient(135deg, #9A3412 0%, #EA580C 55%, #FB923C 100%)', // Sep - Sunset Orange
+    'linear-gradient(135deg, #92400E 0%, #D97706 55%, #FBBF24 100%)', // Okt - Amber Gold
+    'linear-gradient(135deg, #3F6212 0%, #65A30D 55%, #A3E635 100%)', // Nov - Forest Lime
+    'linear-gradient(135deg, #064E3B 0%, #047857 55%, #10B981 100%)'  // Des - Deep Emerald
+  ];
 
   // ---------- Helpers ----------
   function formatRp(num) {
@@ -452,41 +468,62 @@
 
     nameEl.textContent = getUserDisplayName() || 'Owner';
 
-    // Total Pendapatan (Bulan Ini) di Home = (Pendapatan Bln Ini - Over-Carry Defisit Bln Lalu - Beban Operasional Bln Ini) / Jumlah Investor
-    var monthIncomes = filterByPeriod(state.data.pendapatan || [], 'month');
-    var monthExpenses = filterByPeriod(state.data.beban || [], 'month');
+    var INDO_MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+    var activeYear = state.data.yearPrefix ? parseInt(state.data.yearPrefix, 10) : new Date().getFullYear();
+    var mIdx = state.selectedMonthIdx;
+    var targetPrefix = activeYear + '-' + String(mIdx + 1).padStart(2, '0');
+
+    // Terapkan warna gradasi berbeda untuk setiap bulan (Januari - Desember)
+    var heroCard = document.getElementById('home-hero-card');
+    if (heroCard) {
+      heroCard.style.background = MONTH_CARD_GRADIENTS[mIdx] || MONTH_CARD_GRADIENTS[11];
+    }
+
+    // Hitung pendapatan & beban di bulan yang dipilih
+    var monthIncomes = (state.data.pendapatan || []).filter(function (x) {
+      return String(x.date || '').indexOf(targetPrefix) === 0;
+    });
+    var monthExpenses = (state.data.beban || []).filter(function (x) {
+      return String(x.date || '').indexOf(targetPrefix) === 0;
+    });
     var totalMonthIncome = sumAmount(monthIncomes);
     var totalMonthExpense = sumAmount(monthExpenses);
-    var deficit = Number(state.data.overCarryDeficit) || 0;
+
+    // Hitung Over-Carry Defisit bulan sebelumnya untuk bulan yang dipilih
+    var prevDate = new Date(activeYear, mIdx - 1, 1);
+    var prevPrefix = prevDate.getFullYear() + '-' + String(prevDate.getMonth() + 1).padStart(2, '0');
+    var prevMonthIncomes = (state.data.pendapatan || []).filter(function (x) {
+      return String(x.date || '').indexOf(prevPrefix) === 0;
+    });
+    var prevMonthExpenses = (state.data.beban || []).filter(function (x) {
+      return String(x.date || '').indexOf(prevPrefix) === 0;
+    });
+    var totalPrevIncome = sumAmount(prevMonthIncomes);
+    var totalPrevExpense = sumAmount(prevMonthExpenses);
+
+    var deficit = 0;
+    if (targetPrefix === state.data.monthPrefix) {
+      deficit = Number(state.data.overCarryDeficit) || 0;
+    } else {
+      var prevNet = totalPrevIncome - totalPrevExpense;
+      deficit = prevNet < 0 ? Math.abs(prevNet) : 0;
+    }
+
     var netMonthProfit = Math.max(0, totalMonthIncome - deficit - totalMonthExpense);
     var investorCount = (state.data.investors || []).length;
     var perInvestorMonth = investorCount > 0 ? Math.max(0, netMonthProfit / investorCount) : netMonthProfit;
 
     document.getElementById('home-total-income').textContent = state.hideBalance ? 'Rp ••••••••' : formatRp(perInvestorMonth);
-
-    // Nama bulan saja (misal: Desember)
-    var INDO_MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-    var mParts = String(state.data.monthPrefix || '').split('-');
-    var mIdx = mParts.length === 2 ? parseInt(mParts[1], 10) - 1 : new Date().getMonth();
-    var mYear = mParts.length === 2 ? parseInt(mParts[0], 10) : new Date().getFullYear();
     document.getElementById('home-period-label').textContent = INDO_MONTHS[mIdx] || 'Bulan Ini';
-
-    // Hitung % kenaikan / penurunan pendapatan dibanding bulan lalu
-    var prevDate = new Date(mYear, mIdx - 1, 1);
-    var prevPrefix = prevDate.getFullYear() + '-' + String(prevDate.getMonth() + 1).padStart(2, '0');
-    var prevMonthIncomes = (state.data.pendapatan || []).filter(function (x) {
-      return String(x.date || '').indexOf(prevPrefix) === 0;
-    });
-    var totalPrevIncome = sumAmount(prevMonthIncomes);
 
     var badgeEl = document.getElementById('home-growth-badge');
     if (totalPrevIncome > 0) {
       var diffPct = ((totalMonthIncome - totalPrevIncome) / totalPrevIncome) * 100;
       var sign = diffPct >= 0 ? '+' : '';
       var iconTrend = diffPct >= 0 ? 'trending-up' : 'trending-down';
-      badgeEl.innerHTML = '<i data-lucide="' + iconTrend + '" class="w-3.5 h-3.5"></i><span>' + sign + diffPct.toFixed(1) + '% vs bulan lalu</span>';
+      badgeEl.innerHTML = '<i data-lucide="' + iconTrend + '" class="w-3.5 h-3.5"></i><span>' + sign + diffPct.toFixed(1) + '% vs bln lalu</span>';
     } else {
-      badgeEl.innerHTML = '<i data-lucide="trending-up" class="w-3.5 h-3.5"></i><span>Bulan pertama berjalan</span>';
+      badgeEl.innerHTML = '<i data-lucide="calendar" class="w-3.5 h-3.5"></i><span>' + monthIncomes.length + ' transaksi</span>';
     }
 
     // Maksimal 10 transaksi terbaru
@@ -591,10 +628,11 @@
       currentAngle = nextAngle;
 
       legendItems +=
-        '<div class="flex items-center gap-2">' +
+        '<div class="flex items-center gap-1.5">' +
           '<span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:' + color + '"></span>' +
-          '<span class="text-xs font-bold text-slate-800">' + escapeHtml(k) + '</span>' +
-          '<span class="text-xs font-semibold text-slate-500">' + Math.round(pct) + '%</span>' +
+          '<span class="text-xs font-bold text-slate-800">' + escapeHtml(k) + ':</span>' +
+          '<span class="text-xs font-semibold text-emerald-700">' + qty + ' Orang</span>' +
+          '<span class="text-[11px] text-slate-400">(' + Math.round(pct) + '%)</span>' +
         '</div>';
     });
 
@@ -605,21 +643,20 @@
 
     container.innerHTML =
       '<div class="flex flex-col items-center">' +
-        '<svg viewBox="0 0 280 155" class="w-full max-w-[280px] overflow-visible">' +
+        '<svg viewBox="0 0 280 158" class="w-full max-w-[280px] overflow-visible">' +
           '<path d="' + describeArc(cx, cy, r, 180, 0) + '" fill="none" stroke="#F1F5F9" stroke-width="24" />' +
           arcsSvg +
+          '<!-- Angka Qty di dalam lingkaran speedometer -->' +
+          '<text x="' + cx + '" y="' + (cy - 34) + '" text-anchor="middle" font-size="22" font-weight="800" fill="#0F172A">' + counts[dominantKey] + '</text>' +
+          '<text x="' + cx + '" y="' + (cy - 18) + '" text-anchor="middle" font-size="10" font-weight="600" fill="#64748B">' + escapeHtml(dominantKey) + ' (' + dominantPct + '%)</text>' +
           '<!-- Needle -->' +
           '<g style="transform: rotate(' + needleDeg.toFixed(1) + 'deg); transform-origin: ' + cx + 'px ' + cy + 'px; transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);">' +
-            '<polygon points="' + (cx - 4) + ',' + cy + ' ' + cx + ',' + (cy - 76) + ' ' + (cx + 4) + ',' + cy + '" fill="#0F172A" />' +
-            '<circle cx="' + cx + '" cy="' + cy + '" r="8" fill="#0F172A" />' +
-            '<circle cx="' + cx + '" cy="' + cy + '" r="3.5" fill="#FFFFFF" />' +
+            '<polygon points="' + (cx - 3.5) + ',' + cy + ' ' + cx + ',' + (cy - 74) + ' ' + (cx + 3.5) + ',' + cy + '" fill="#0F172A" />' +
+            '<circle cx="' + cx + '" cy="' + cy + '" r="7" fill="#0F172A" />' +
+            '<circle cx="' + cx + '" cy="' + cy + '" r="3" fill="#FFFFFF" />' +
           '</g>' +
         '</svg>' +
-        '<div class="text-center -mt-2">' +
-          '<p class="text-lg font-extrabold text-slate-900">' + dominantPct + '% ' + escapeHtml(dominantKey) + '</p>' +
-          '<p class="text-[11px] text-slate-400">Dominasi Kategori Usia</p>' +
-        '</div>' +
-        '<div class="mt-4 w-full flex items-center justify-around pt-3 border-t border-slate-100">' +
+        '<div class="mt-2 w-full flex flex-wrap items-center justify-around gap-2 pt-3 border-t border-slate-100">' +
           legendItems +
         '</div>' +
       '</div>';
@@ -1003,13 +1040,53 @@
       document.getElementById('modal-access-denied').classList.add('hidden');
     });
 
-    document.getElementById('btn-toggle-balance').addEventListener('click', function () {
+    document.getElementById('btn-toggle-balance').addEventListener('click', function (e) {
+      e.stopPropagation();
       state.hideBalance = !state.hideBalance;
       var icon = document.getElementById('icon-eye');
       icon.setAttribute('data-lucide', state.hideBalance ? 'eye-off' : 'eye');
       renderHome();
       if (window.lucide) window.lucide.createIcons();
     });
+
+    // Smooth 3D Flip Card untuk ganti bulan (Januari - Desember)
+    function flipHomeMonth(delta) {
+      var card = document.getElementById('home-hero-card');
+      if (!card) return;
+      var cls = delta > 0 ? 'is-flipping-next' : 'is-flipping-prev';
+      card.classList.add(cls);
+      setTimeout(function () {
+        state.selectedMonthIdx = (state.selectedMonthIdx + delta + 12) % 12;
+        renderHome();
+        if (window.lucide) window.lucide.createIcons();
+        card.classList.remove(cls);
+      }, 220);
+    }
+
+    document.getElementById('btn-month-prev').addEventListener('click', function (e) {
+      e.stopPropagation();
+      flipHomeMonth(-1);
+    });
+    document.getElementById('btn-month-next').addEventListener('click', function (e) {
+      e.stopPropagation();
+      flipHomeMonth(1);
+    });
+
+    // Dukung swipe kiri/kanan pada kartu Home untuk flip bulan
+    var heroSwipeStartX = 0;
+    var heroCardEl = document.getElementById('home-hero-card');
+    if (heroCardEl) {
+      heroCardEl.addEventListener('touchstart', function (e) {
+        if (e.touches && e.touches.length) heroSwipeStartX = e.touches[0].clientX;
+      }, { passive: true });
+      heroCardEl.addEventListener('touchend', function (e) {
+        if (!e.changedTouches || !e.changedTouches.length) return;
+        var dx = e.changedTouches[0].clientX - heroSwipeStartX;
+        if (Math.abs(dx) > 45) {
+          flipHomeMonth(dx < 0 ? 1 : -1);
+        }
+      }, { passive: true });
+    }
 
     document.querySelectorAll('.nav-btn').forEach(function (btn) {
       btn.addEventListener('click', function () {
