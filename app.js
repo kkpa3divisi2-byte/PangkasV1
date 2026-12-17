@@ -113,28 +113,24 @@
     return prof.namaUsaha || prof.namaBarbershop || '';
   }
 
-  function getUserDisplayName() {
-    var users = state.data.users || [];
-    // Jika login dengan Google, cocokkan email ke Data_User Kolom G -> ambil Nama User Kolom A
+  function getActiveInvestor() {
+    var investors = state.data.investors || [];
+    if (!investors.length) return null;
     if (state.authUser && state.authUser.email) {
       var authEmail = state.authUser.email.toLowerCase().trim();
-      for (var u = 0; u < users.length; u++) {
-        if (users[u].email && users[u].email === authEmail) {
-          return users[u].namaUser;
+      for (var i = 0; i < investors.length; i++) {
+        if (investors[i].email && investors[i].email === authEmail) {
+          return investors[i];
         }
       }
     }
-    if (users.length > 0) {
-      for (var i = 0; i < users.length; i++) {
-        var roleLower = String(users[i].role || '').toLowerCase();
-        var jabLower = String(users[i].jabatan || '').toLowerCase();
-        if (roleLower === 'administrator' || jabLower.indexOf('owner') !== -1) {
-          return users[i].namaUser;
-        }
-      }
-      return users[0].namaUser || getShopName();
-    }
-    return (state.authUser && state.authUser.displayName) || getShopName();
+    return investors[0];
+  }
+
+  function getUserDisplayName() {
+    var inv = getActiveInvestor();
+    if (inv && inv.nama) return inv.nama;
+    return getShopName();
   }
 
   var BARBER_QUOTES = [
@@ -157,18 +153,6 @@
   function normalizePct(rawPct) {
     var n = Number(rawPct) || 0;
     return (n > 0 && n <= 1) ? (n * 100) : n;
-  }
-
-  function getActiveInvestor() {
-    var investors = state.data.investors || [];
-    if (!investors.length) return null;
-    var uName = String(getUserDisplayName() || '').toLowerCase().trim();
-    for (var i = 0; i < investors.length; i++) {
-      if (String(investors[i].nama || '').toLowerCase().trim() === uName) {
-        return investors[i];
-      }
-    }
-    return investors[0];
   }
 
   function findClosingForMonth(yearNum, monthIdxZeroBased) {
@@ -303,11 +287,10 @@
   function isEmailAllowedInSheet(email) {
     if (!email) return false;
     var cleanEmail = email.toLowerCase().trim();
-    var users = state.data.users || [];
-    for (var i = 0; i < users.length; i++) {
-      if (users[i].email && users[i].email === cleanEmail) {
-        var st = String(users[i].status || 'Aktif').toLowerCase();
-        return st !== 'nonaktif';
+    var investors = state.data.investors || [];
+    for (var i = 0; i < investors.length; i++) {
+      if (investors[i].email && investors[i].email.toLowerCase().trim() === cleanEmail) {
+        return true;
       }
     }
     return false;
@@ -322,8 +305,8 @@
       firebaseAuth.onAuthStateChanged(async function (user) {
         if (user) {
           showLoginError('');
-          // Pastikan data user dari Spreadsheet sudah dimuat sebelum cek whitelist email
-          if (state.isLoading || !state.data || !(state.data.users && state.data.users.length)) {
+          // Pastikan data investor dari Spreadsheet sudah dimuat sebelum cek whitelist email Kolom H
+          if (state.isLoading || !state.data || !(state.data.investors && state.data.investors.length)) {
             await loadDashboardData();
           }
           if (isEmailAllowedInSheet(user.email)) {
