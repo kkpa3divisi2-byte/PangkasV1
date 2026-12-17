@@ -892,6 +892,22 @@
     var totalExpense = sumAmount(expenses);
     var overCarry = Number(state.data.overCarryDeficit) || 0;
     var netDistributable = Math.max(0, grossIncome - overCarry - totalExpense);
+
+    // Untuk filter "Tahun Ini", gunakan data resmi dari Sheet Closing agar sinkron dengan Home & Analitik
+    if (period === 'year') {
+      var yearPrefix = String(state.data.yearPrefix || new Date().getFullYear());
+      var yearClosings = (state.data.closing || []).filter(function (c) {
+        var parsed = parseClosingYearMonth(c.periode);
+        return parsed && String(parsed.year) === yearPrefix;
+      });
+      if (yearClosings.length > 0) {
+        grossIncome = yearClosings.reduce(function (acc, c) { return acc + (Number(c.totalPendapatan) || 0); }, 0);
+        totalExpense = yearClosings.reduce(function (acc, c) { return acc + (Number(c.bebanOperasional) || 0); }, 0);
+        overCarry = 0; // Over-carry antar bulan sudah diperhitungkan di dalam masing-masing Closing
+        netDistributable = Math.max(0, yearClosings.reduce(function (acc, c) { return acc + (Number(c.pendapatanBersih) || 0); }, 0));
+      }
+    }
+
     var investors = state.data.investors || [];
     var investorCount = investors.length;
 
