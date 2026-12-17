@@ -1049,41 +1049,63 @@
       if (window.lucide) window.lucide.createIcons();
     });
 
-    // Smooth 3D Flip Card untuk ganti bulan (Januari - Desember)
-    function flipHomeMonth(delta) {
-      var card = document.getElementById('home-hero-card');
-      if (!card) return;
-      var cls = delta > 0 ? 'is-flipping-next' : 'is-flipping-prev';
-      card.classList.add(cls);
+    // Geser jari (Swipe/Drag) pada kartu Home untuk berpindah bulan (Januari - Desember)
+    var heroCardEl = document.getElementById('home-hero-card');
+    var dragStartX = 0;
+    var dragDx = 0;
+    var isDraggingCard = false;
+
+    function slideHomeMonth(delta) {
+      if (!heroCardEl) return;
+      var outX = delta > 0 ? -90 : 90;
+      var inX = delta > 0 ? 90 : -90;
+      heroCardEl.style.transition = 'transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease';
+      heroCardEl.style.transform = 'translateX(' + outX + 'px) scale(0.96)';
+      heroCardEl.style.opacity = '0';
+
       setTimeout(function () {
         state.selectedMonthIdx = (state.selectedMonthIdx + delta + 12) % 12;
+        heroCardEl.style.transition = 'none';
+        heroCardEl.style.transform = 'translateX(' + inX + 'px) scale(0.96)';
         renderHome();
         if (window.lucide) window.lucide.createIcons();
-        card.classList.remove(cls);
-      }, 220);
+
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () {
+            heroCardEl.style.transition = 'transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease';
+            heroCardEl.style.transform = 'translateX(0) scale(1)';
+            heroCardEl.style.opacity = '1';
+          });
+        });
+      }, 190);
     }
 
-    document.getElementById('btn-month-prev').addEventListener('click', function (e) {
-      e.stopPropagation();
-      flipHomeMonth(-1);
-    });
-    document.getElementById('btn-month-next').addEventListener('click', function (e) {
-      e.stopPropagation();
-      flipHomeMonth(1);
-    });
-
-    // Dukung swipe kiri/kanan pada kartu Home untuk flip bulan
-    var heroSwipeStartX = 0;
-    var heroCardEl = document.getElementById('home-hero-card');
     if (heroCardEl) {
       heroCardEl.addEventListener('touchstart', function (e) {
-        if (e.touches && e.touches.length) heroSwipeStartX = e.touches[0].clientX;
+        if (!e.touches || !e.touches.length) return;
+        isDraggingCard = true;
+        dragStartX = e.touches[0].clientX;
+        dragDx = 0;
+        heroCardEl.style.transition = 'none';
       }, { passive: true });
-      heroCardEl.addEventListener('touchend', function (e) {
-        if (!e.changedTouches || !e.changedTouches.length) return;
-        var dx = e.changedTouches[0].clientX - heroSwipeStartX;
-        if (Math.abs(dx) > 45) {
-          flipHomeMonth(dx < 0 ? 1 : -1);
+
+      heroCardEl.addEventListener('touchmove', function (e) {
+        if (!isDraggingCard || !e.touches || !e.touches.length) return;
+        dragDx = e.touches[0].clientX - dragStartX;
+        var damped = dragDx * 0.45;
+        heroCardEl.style.transform = 'translateX(' + damped.toFixed(1) + 'px)';
+        heroCardEl.style.opacity = String(Math.max(0.55, 1 - Math.abs(dragDx) / 360));
+      }, { passive: true });
+
+      heroCardEl.addEventListener('touchend', function () {
+        if (!isDraggingCard) return;
+        isDraggingCard = false;
+        if (Math.abs(dragDx) > 45) {
+          slideHomeMonth(dragDx < 0 ? 1 : -1);
+        } else {
+          heroCardEl.style.transition = 'transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease';
+          heroCardEl.style.transform = 'translateX(0)';
+          heroCardEl.style.opacity = '1';
         }
       }, { passive: true });
     }

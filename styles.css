@@ -96,26 +96,21 @@ html, body {
   }
 }
 
-.perspective-1000 {
-  perspective: 1100px;
-}
-
 #home-hero-card {
-  transform-style: preserve-3d;
+  touch-action: pan-y;
   transition:
-    transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
     background 0.45s ease,
-    opacity 0.3s ease;
+    opacity 0.25s ease;
+  will-change: transform, opacity;
 }
 
-#home-hero-card.is-flipping-next {
-  transform: rotateY(90deg) scale(0.96);
-  opacity: 0.7;
+.w-15 {
+  width: 3.75rem;
 }
 
-#home-hero-card.is-flipping-prev {
-  transform: rotateY(-90deg) scale(0.96);
-  opacity: 0.7;
+.h-15 {
+  height: 3.75rem;
 }
 
 /* ==================== CONTINUOUS SCROLL-LINKED HEADER (HOME) ==================== */
