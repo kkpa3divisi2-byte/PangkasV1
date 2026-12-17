@@ -47,7 +47,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 
-  <link rel="stylesheet" href="styles.css?v=28" />
+  <link rel="stylesheet" href="styles.css?v=29" />
 </head>
 <body class="bg-slate-200/70 font-sans text-slate-800 antialiased selection:bg-emerald-200 selection:text-emerald-900">
 
@@ -131,8 +131,12 @@
               <img id="home-avatar-img" src="" alt="Avatar" class="w-full h-full object-cover" />
             </button>
 
-            <!-- Hero Card: Total Pendapatan Bersih (Finger-Swipeable 12-Month Card) -->
-            <div id="home-hero-card-wrap" class="overflow-hidden rounded-3xl">
+            <!-- Hero Card: Total Pendapatan Bersih (3D Stacked Card Deck Flip) -->
+            <div id="home-hero-card-wrap" class="relative pb-2 perspective-1000">
+              <!-- Back Card Stack Peeks (Pinterest wallet-deck feel) -->
+              <div id="home-card-stack-2" class="absolute inset-x-4 top-2.5 bottom-0 rounded-3xl opacity-35 transition-all duration-300 pointer-events-none" style="background: #0F766E;"></div>
+              <div id="home-card-stack-1" class="absolute inset-x-2 top-1.5 bottom-1 rounded-3xl opacity-60 transition-all duration-300 pointer-events-none" style="background: #047857;"></div>
+
               <div id="home-hero-card" class="rounded-3xl bg-gradient-to-br from-[#064E3B] via-[#047857] to-[#10B981] p-6 py-7 text-white shadow-xl shadow-emerald-900/20 relative overflow-hidden">
                 <div class="absolute -right-10 -top-10 w-40 h-40 rounded-full bg-white/10 pointer-events-none"></div>
                 <div class="absolute right-8 bottom-3 w-20 h-20 rounded-full bg-white/5 pointer-events-none"></div>
@@ -455,9 +459,9 @@
 
   </div>
 
-  <script src="config.js?v=28"></script>
-  <script src="mockData.js?v=28"></script>
-  <script src="app.js?v=28"></script>
+  <script src="config.js?v=29"></script>
+  <script src="mockData.js?v=29"></script>
+  <script src="app.js?v=29"></script>
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function () {

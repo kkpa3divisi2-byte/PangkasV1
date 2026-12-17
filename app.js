@@ -473,10 +473,18 @@
     var mIdx = state.selectedMonthIdx;
     var targetPrefix = activeYear + '-' + String(mIdx + 1).padStart(2, '0');
 
-    // Terapkan warna gradasi berbeda untuk setiap bulan (Januari - Desember)
+    // Terapkan warna gradasi berbeda untuk setiap bulan (Januari - Desember) + warna kartu tumpukan di belakang
     var heroCard = document.getElementById('home-hero-card');
+    var stack1 = document.getElementById('home-card-stack-1');
+    var stack2 = document.getElementById('home-card-stack-2');
     if (heroCard) {
       heroCard.style.background = MONTH_CARD_GRADIENTS[mIdx] || MONTH_CARD_GRADIENTS[11];
+    }
+    if (stack1) {
+      stack1.style.background = MONTH_CARD_GRADIENTS[(mIdx + 1) % 12];
+    }
+    if (stack2) {
+      stack2.style.background = MONTH_CARD_GRADIENTS[(mIdx + 2) % 12];
     }
 
     // Hitung pendapatan & beban di bulan yang dipilih
@@ -608,9 +616,10 @@
     var palette = ['#F59E0B', '#0EA5E9', '#8B5CF6', '#059669'];
     var cx = 140;
     var cy = 128;
-    var r = 94;
+    var r = 92;
     var currentAngle = 180; // Kiri (180°) ke kanan (0°)
     var arcsSvg = '';
+    var arcLabelsSvg = '';
     var legendItems = '';
 
     keys.forEach(function (k, idx) {
@@ -618,12 +627,19 @@
       var pct = (qty / total) * 100;
       var sweep = (qty / total) * 180;
       var nextAngle = Math.max(0, currentAngle - sweep);
+      var midAngle = currentAngle - (sweep / 2);
       var color = k.toLowerCase() === 'dewasa' ? '#059669' : palette[idx % palette.length];
 
       if (sweep > 0.5) {
         arcsSvg +=
           '<path d="' + describeArc(cx, cy, r, currentAngle, nextAngle) + '" ' +
-            'fill="none" stroke="' + color + '" stroke-width="24" stroke-linecap="butt" />';
+            'fill="none" stroke="' + color + '" stroke-width="30" stroke-linecap="butt" />';
+
+        // Taruh angka Qty tepat di dalam warna busur speedometer
+        var labelPos = polarToCartesian(cx, cy, r, midAngle);
+        arcLabelsSvg +=
+          '<text x="' + labelPos.x.toFixed(1) + '" y="' + (labelPos.y + 4).toFixed(1) + '" ' +
+            'text-anchor="middle" font-size="11" font-weight="800" fill="#FFFFFF">' + qty + '</text>';
       }
       currentAngle = nextAngle;
 
@@ -644,19 +660,20 @@
     container.innerHTML =
       '<div class="flex flex-col items-center">' +
         '<svg viewBox="0 0 280 158" class="w-full max-w-[280px] overflow-visible">' +
-          '<path d="' + describeArc(cx, cy, r, 180, 0) + '" fill="none" stroke="#F1F5F9" stroke-width="24" />' +
+          '<path d="' + describeArc(cx, cy, r, 180, 0) + '" fill="none" stroke="#F1F5F9" stroke-width="30" />' +
           arcsSvg +
-          '<!-- Angka Qty di dalam lingkaran speedometer -->' +
-          '<text x="' + cx + '" y="' + (cy - 34) + '" text-anchor="middle" font-size="22" font-weight="800" fill="#0F172A">' + counts[dominantKey] + '</text>' +
-          '<text x="' + cx + '" y="' + (cy - 18) + '" text-anchor="middle" font-size="10" font-weight="600" fill="#64748B">' + escapeHtml(dominantKey) + ' (' + dominantPct + '%)</text>' +
+          arcLabelsSvg +
           '<!-- Needle -->' +
           '<g style="transform: rotate(' + needleDeg.toFixed(1) + 'deg); transform-origin: ' + cx + 'px ' + cy + 'px; transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);">' +
-            '<polygon points="' + (cx - 3.5) + ',' + cy + ' ' + cx + ',' + (cy - 74) + ' ' + (cx + 3.5) + ',' + cy + '" fill="#0F172A" />' +
+            '<polygon points="' + (cx - 3.5) + ',' + cy + ' ' + cx + ',' + (cy - 70) + ' ' + (cx + 3.5) + ',' + cy + '" fill="#0F172A" />' +
             '<circle cx="' + cx + '" cy="' + cy + '" r="7" fill="#0F172A" />' +
             '<circle cx="' + cx + '" cy="' + cy + '" r="3" fill="#FFFFFF" />' +
           '</g>' +
         '</svg>' +
-        '<div class="mt-2 w-full flex flex-wrap items-center justify-around gap-2 pt-3 border-t border-slate-100">' +
+        '<div class="text-center -mt-2">' +
+          '<p class="text-base font-extrabold text-slate-900">' + dominantPct + '% ' + escapeHtml(dominantKey) + '</p>' +
+        '</div>' +
+        '<div class="mt-3 w-full flex flex-wrap items-center justify-around gap-2 pt-3 border-t border-slate-100">' +
           legendItems +
         '</div>' +
       '</div>';
@@ -1049,35 +1066,35 @@
       if (window.lucide) window.lucide.createIcons();
     });
 
-    // Geser jari (Swipe/Drag) pada kartu Home untuk berpindah bulan (Januari - Desember)
+    // 3D Stacked Card Deck Flip saat digeser jari (Januari - Desember)
     var heroCardEl = document.getElementById('home-hero-card');
     var dragStartX = 0;
     var dragDx = 0;
     var isDraggingCard = false;
 
-    function slideHomeMonth(delta) {
+    function deckFlipHomeMonth(delta) {
       if (!heroCardEl) return;
-      var outX = delta > 0 ? -90 : 90;
-      var inX = delta > 0 ? 90 : -90;
-      heroCardEl.style.transition = 'transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease';
-      heroCardEl.style.transform = 'translateX(' + outX + 'px) scale(0.96)';
+      var outRot = delta > 0 ? -18 : 18;
+      var outX = delta > 0 ? -120 : 120;
+      heroCardEl.style.transition = 'transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease';
+      heroCardEl.style.transform = 'translateX(' + outX + 'px) rotateY(' + outRot + 'deg) scale(0.92)';
       heroCardEl.style.opacity = '0';
 
       setTimeout(function () {
         state.selectedMonthIdx = (state.selectedMonthIdx + delta + 12) % 12;
         heroCardEl.style.transition = 'none';
-        heroCardEl.style.transform = 'translateX(' + inX + 'px) scale(0.96)';
+        heroCardEl.style.transform = 'translateY(10px) scale(0.94)';
         renderHome();
         if (window.lucide) window.lucide.createIcons();
 
         requestAnimationFrame(function () {
           requestAnimationFrame(function () {
-            heroCardEl.style.transition = 'transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease';
-            heroCardEl.style.transform = 'translateX(0) scale(1)';
+            heroCardEl.style.transition = 'transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease';
+            heroCardEl.style.transform = 'translateX(0) translateY(0) rotateY(0deg) scale(1)';
             heroCardEl.style.opacity = '1';
           });
         });
-      }, 190);
+      }, 210);
     }
 
     if (heroCardEl) {
@@ -1092,19 +1109,20 @@
       heroCardEl.addEventListener('touchmove', function (e) {
         if (!isDraggingCard || !e.touches || !e.touches.length) return;
         dragDx = e.touches[0].clientX - dragStartX;
-        var damped = dragDx * 0.45;
-        heroCardEl.style.transform = 'translateX(' + damped.toFixed(1) + 'px)';
-        heroCardEl.style.opacity = String(Math.max(0.55, 1 - Math.abs(dragDx) / 360));
+        var rotY = Math.max(-18, Math.min(18, dragDx * 0.12));
+        var rotZ = Math.max(-4, Math.min(4, dragDx * 0.025));
+        heroCardEl.style.transform = 'translateX(' + (dragDx * 0.5).toFixed(1) + 'px) rotateY(' + rotY.toFixed(1) + 'deg) rotate(' + rotZ.toFixed(1) + 'deg)';
+        heroCardEl.style.opacity = String(Math.max(0.55, 1 - Math.abs(dragDx) / 340));
       }, { passive: true });
 
       heroCardEl.addEventListener('touchend', function () {
         if (!isDraggingCard) return;
         isDraggingCard = false;
-        if (Math.abs(dragDx) > 45) {
-          slideHomeMonth(dragDx < 0 ? 1 : -1);
+        if (Math.abs(dragDx) > 42) {
+          deckFlipHomeMonth(dragDx < 0 ? 1 : -1);
         } else {
-          heroCardEl.style.transition = 'transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease';
-          heroCardEl.style.transform = 'translateX(0)';
+          heroCardEl.style.transition = 'transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease';
+          heroCardEl.style.transform = 'translateX(0) rotateY(0deg) rotate(0deg)';
           heroCardEl.style.opacity = '1';
         }
       }, { passive: true });
@@ -1181,6 +1199,10 @@
           homeCard.style.paddingRight = lerp(24, 18, t).toFixed(1) + 'px';
           homeCard.style.borderRadius = lerp(24, 18, t).toFixed(1) + 'px';
         }
+        var s1 = document.getElementById('home-card-stack-1');
+        var s2 = document.getElementById('home-card-stack-2');
+        if (s1) s1.style.opacity = String(Math.max(0, (1 - fadeT) * 0.6).toFixed(3));
+        if (s2) s2.style.opacity = String(Math.max(0, (1 - fadeT) * 0.35).toFixed(3));
 
         if (homeTop) {
           homeTop.style.maxHeight = lerp(40, 0, t).toFixed(1) + 'px';
