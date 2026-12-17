@@ -569,8 +569,7 @@
 
     var badgeEl = document.getElementById('home-growth-badge');
     if (totalPrevIncome > 0) {
-      var baseCur = closingRow ? netMonthProfit : totalMonthIncome;
-      var diffPct = ((baseCur - totalPrevIncome) / totalPrevIncome) * 100;
+      var diffPct = ((netMonthProfit - totalPrevIncome) / totalPrevIncome) * 100;
       var sign = diffPct >= 0 ? '+' : '';
       var iconTrend = diffPct >= 0 ? 'trending-up' : 'trending-down';
       badgeEl.innerHTML = '<i data-lucide="' + iconTrend + '" class="w-3.5 h-3.5"></i><span>' + sign + diffPct.toFixed(1) + '% vs bln lalu</span>';
