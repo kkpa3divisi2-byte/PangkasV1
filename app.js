@@ -997,14 +997,25 @@
         expValues.push(sumAmount(p.expenses.filter(function (ex) { return String(ex.date || '').indexOf(mPref) === 0; })));
       }
     } else if (period === 'month') {
+      // Tampilkan semua tanggal di bulan berjalan (1 s/d akhir bulan, misal 1..31 untuk Desember)
+      var todayStrM = String(state.data.today || new Date().toISOString().slice(0, 10));
+      var mPartsExp = todayStrM.split('-');
+      var yNum = parseInt(mPartsExp[0], 10) || new Date().getFullYear();
+      var mNum = parseInt(mPartsExp[1], 10) || (new Date().getMonth() + 1);
+      var daysInMonth = new Date(yNum, mNum, 0).getDate();
+      var ymPref = yNum + '-' + String(mNum).padStart(2, '0');
+
       var dateMap = {};
       p.expenses.forEach(function (ex) {
-        var dKey = ex.date || '-';
+        var dKey = ex.date || '';
         dateMap[dKey] = (dateMap[dKey] || 0) + (Number(ex.amount) || 0);
       });
-      var sortedDates = Object.keys(dateMap).sort();
-      expLabels = sortedDates.map(function (d) { return d.slice(8, 10) + '/' + d.slice(5, 7); });
-      expValues = sortedDates.map(function (d) { return dateMap[d]; });
+
+      for (var day = 1; day <= daysInMonth; day++) {
+        var fullDateKey = ymPref + '-' + String(day).padStart(2, '0');
+        expLabels.push(String(day));
+        expValues.push(dateMap[fullDateKey] || 0);
+      }
     } else {
       var timeMap = {};
       p.expenses.forEach(function (ex) {
