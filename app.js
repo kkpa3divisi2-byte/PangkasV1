@@ -890,13 +890,38 @@
       }).join('');
     }
 
-    var expGroup = {};
-    p.expenses.forEach(function (ex) {
-      var label = ex.itemName || ex.vendor || 'Operasional';
-      expGroup[label] = (expGroup[label] || 0) + (Number(ex.amount) || 0);
-    });
-    var expLabels = Object.keys(expGroup);
-    var expValues = expLabels.map(function (k) { return expGroup[k]; });
+    var expLabels = [];
+    var expValues = [];
+
+    if (period === 'year') {
+      var SHORT_MONTHS_EXP = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+      var todayParts = String(state.data.today || new Date().toISOString().slice(0, 10)).split('-');
+      var curY = todayParts[0];
+      var curMIdx = Math.max(0, (parseInt(todayParts[1], 10) || 1) - 1);
+      for (var em = 0; em <= curMIdx; em++) {
+        var mPref = curY + '-' + String(em + 1).padStart(2, '0');
+        expLabels.push(SHORT_MONTHS_EXP[em]);
+        expValues.push(sumAmount(p.expenses.filter(function (ex) { return String(ex.date || '').indexOf(mPref) === 0; })));
+      }
+    } else if (period === 'month') {
+      var dateMap = {};
+      p.expenses.forEach(function (ex) {
+        var dKey = ex.date || '-';
+        dateMap[dKey] = (dateMap[dKey] || 0) + (Number(ex.amount) || 0);
+      });
+      var sortedDates = Object.keys(dateMap).sort();
+      expLabels = sortedDates.map(function (d) { return d.slice(8, 10) + '/' + d.slice(5, 7); });
+      expValues = sortedDates.map(function (d) { return dateMap[d]; });
+    } else {
+      var timeMap = {};
+      p.expenses.forEach(function (ex) {
+        var tKey = ex.time || 'Hari Ini';
+        timeMap[tKey] = (timeMap[tKey] || 0) + (Number(ex.amount) || 0);
+      });
+      var sortedTimes = Object.keys(timeMap).sort();
+      expLabels = sortedTimes;
+      expValues = sortedTimes.map(function (t) { return timeMap[t]; });
+    }
 
     var ctx = document.getElementById('chart-profit-expense').getContext('2d');
     if (state.charts.profitExpense) state.charts.profitExpense.destroy();
