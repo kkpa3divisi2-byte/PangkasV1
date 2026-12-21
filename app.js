@@ -771,18 +771,16 @@
       var yearPrefix = String(curYear);
       filteredIncomes = allIncomes.filter(function (x) { return String(x.date || '').indexOf(yearPrefix) === 0; });
 
-      var closedCount = 0;
       for (var m = 0; m <= curMonthIdx; m++) {
         labels.push(SHORT_MONTHS[m]);
         var cRow = findClosingForMonth(curYear, m);
         var val = cRow ? (Number(cRow.pendapatanBersih) || 0) : 0;
-        if (cRow) closedCount++;
         incSeries.push(val);
         totalIn += val;
       }
-      subText = closedCount + ' bulan tercatat di Closing';
+      subText = '';
     } else {
-      // Tahunan: jumlahkan Sheet Closing Kolom K per tahun yang ada di Closing
+      // Tahunan: tampilkan 5 tahun ke belakang hingga tahun berjalan (misal 2022..2026) dari Sheet Closing Kolom K
       filteredIncomes = allIncomes.slice();
       var closingYearMap = {};
       allClosing.forEach(function (c) {
@@ -792,24 +790,29 @@
           closingYearMap[yStr] = (closingYearMap[yStr] || 0) + (Number(c.pendapatanBersih) || 0);
         }
       });
-      var years = Object.keys(closingYearMap).sort();
-      if (years.length === 0) {
-        labels = [String(todayDate.getFullYear())];
-        incSeries = [0];
-        totalIn = 0;
-      } else {
-        labels = years;
-        incSeries = years.map(function (y) {
-          totalIn += closingYearMap[y];
-          return closingYearMap[y];
-        });
+      var endYear = todayDate.getFullYear();
+      var startYear = endYear - 4;
+      for (var yr = startYear; yr <= endYear; yr++) {
+        var yrStr = String(yr);
+        var yrVal = closingYearMap[yrStr] || 0;
+        labels.push(yrStr);
+        incSeries.push(yrVal);
+        totalIn += yrVal;
       }
-      subText = allClosing.length + ' periode di Sheet Closing';
+      subText = '';
     }
 
     document.getElementById('analytic-total-income').textContent = formatRp(totalIn);
-    document.getElementById('analytic-income-sub').innerHTML =
-      '<i data-lucide="activity" class="w-3.5 h-3.5"></i><span>' + subText + '</span>';
+    var subEl = document.getElementById('analytic-income-sub');
+    if (subEl) {
+      if (subText) {
+        subEl.innerHTML = '<i data-lucide="activity" class="w-3.5 h-3.5"></i><span>' + subText + '</span>';
+        subEl.classList.remove('hidden');
+      } else {
+        subEl.innerHTML = '';
+        subEl.classList.add('hidden');
+      }
+    }
 
     var ctx = document.getElementById('chart-analitik').getContext('2d');
     if (state.charts.analitik) state.charts.analitik.destroy();
